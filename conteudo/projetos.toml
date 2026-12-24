@@ -1,0 +1,57 @@
+# O de menor ordem abre a seção em destaque. Os demais entram no carrossel.
+# A ilustração vem de um arquivo em estatico/img (imagem) ou de um desenho em modelos/figuras (figura).
+
+[[projeto]]
+id = "sistema-assistido"
+titulo = "Sistema assistido"
+resumo = "É como eu organizo meu trabalho com o Claude Code. Ele para duas vezes e espera o meu OK, na análise e na validação, e o que foi feito fica registrado em arquivo."
+url = "https://github.com/Bellmonte/sistema-assistido"
+tecnologias = ["Claude Code", "Agentes", "Python", "Git"]
+figura = "fluxo-assistido"
+imagem_alt = "Fluxo do sistema assistido. Entender: o pedido chega, a triagem mede o tamanho e a análise define o que é estar pronto. Eu aprovo antes de construir. Construir: a construção usa a skill de cada frente, como Power BI e aplicação, um agente que só lê audita, e a validação é feita no ambiente real. Eu aprovo de novo, e se não passar volta para a construção. Fechar: o fechamento é escrito para quem pediu, o aprendizado e o valor são guardados, e a publicação só sai quando eu mando. Ajuste pequeno vai do pedido direto para o fechamento e a publicação. O que foi aprendido volta para a próxima análise, e o que mudou vai para o registro do dia."
+ordem = 1
+visivel = true
+
+[[projeto]]
+id = "nexo"
+titulo = "Nexo"
+resumo = "Portal com painéis e um agente que responde perguntas sobre os dados. Junto da resposta, ele mostra o SQL que rodou."
+url = "https://github.com/Bellmonte/nexo-cockpit"
+tecnologias = ["Agente de dados", "SQL", "Node.js"]
+imagem = "nexo.jpg"
+imagem_alt = "Tela do Nexo com o agente respondendo uma pergunta e mostrando a consulta usada"
+ordem = 2
+visivel = true
+
+[[projeto]]
+id = "power-bi"
+titulo = "Painel comercial do zero"
+resumo = "Painel em Power BI com visão executiva, clientes, vendedores e margem. Os dados são fictícios."
+url = "https://github.com/Bellmonte/servicos-power-bi/tree/main/construcao-de-paineis"
+tecnologias = ["Power BI", "DAX"]
+imagem = "painel.jpg"
+imagem_alt = "Painel comercial em Power BI feito com dados fictícios"
+ordem = 3
+visivel = true
+
+[[projeto]]
+id = "refatoracao"
+titulo = "Refatoração de painel"
+resumo = "Peguei um painel com problema e refiz o modelo, que ficou 74% menor. Os números foram conferidos contra a versão antiga."
+url = "https://github.com/Bellmonte/servicos-power-bi/tree/main/refatoracao-de-paineis"
+tecnologias = ["Power BI", "DAX", "Modelagem"]
+imagem = "refatoracao.jpg"
+imagem_alt = "Painel em Power BI depois da refatoração"
+ordem = 4
+visivel = true
+
+[[projeto]]
+id = "gerador-de-dados"
+titulo = "Gerador de dados"
+resumo = "Script que cria uma base de vendas fictícia e se atualiza sozinho todo dia. Uso para montar os outros projetos sem expor dado de ninguém."
+url = "https://github.com/Bellmonte/gerador-de-dados"
+tecnologias = ["Python", "GitHub Actions"]
+figura = "modelo-estrela"
+imagem_alt = "Tabela de vendas ligada às tabelas de cliente, produto, vendedor e data"
+ordem = 5
+visivel = true

@@ -17,6 +17,27 @@ A página abre em `http://127.0.0.1:8000`. Para rodar os testes:
 uv run pytest
 ```
 
+## Como mudar o conteúdo
+
+Cada tipo de conteúdo tem um arquivo em `conteudo/`, e o layout não muda.
+
+| Para mudar | Arquivo |
+|---|---|
+| apresentação, ferramentas, links e bloco de código | `pagina.toml` |
+| projetos | `projetos.toml` |
+| fases da trajetória | `trajetoria.toml` |
+| formação e certificados | `formacao.toml` |
+| publicações do LinkedIn | `publicacoes.toml` |
+
+Para acrescentar um item, copie um bloco do mesmo arquivo e troque os valores. Imagem nova vai em
+`estatico/img/`. Antes de publicar, confira:
+
+```
+uv run gerar.py --validar
+```
+
+Se algo estiver errado, a mensagem diz o arquivo, o item e o campo, e a página não é gerada.
+
 ## Antes do primeiro commit
 
 ```

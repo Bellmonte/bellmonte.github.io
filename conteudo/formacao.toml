@@ -1,0 +1,56 @@
+# Aparece na ordem do arquivo, com os destaques primeiro.
+# estado é "concluida", que exige ano, ou "em curso".
+
+[[formacao]]
+id = "psm"
+curso = "Professional Scrum Master I (PSM I)"
+instituicao = "Certificação da Scrum.org"
+estado = "concluida"
+ano = 2022
+destaque = true
+certificado = "https://drive.google.com/file/d/1U_c4abgeS24XPWoMl7BvzhFDmdXAaV9r/view"
+
+[[formacao]]
+id = "mit"
+curso = "Machine Learning: Tecnologia na Tomada de Decisões"
+instituicao = "Programa do MIT Professional Education"
+estado = "concluida"
+ano = 2025
+destaque = true
+certificado = "https://drive.google.com/file/d/1Mkr-v3J6q0i_VRZT3928LyW1jaAMgblL/view"
+
+[[formacao]]
+id = "mba-pucrs"
+curso = "MBA em Tecnologia para Negócios: AI, Data Science e Big Data"
+instituicao = "PUCRS"
+estado = "em curso"
+
+[[formacao]]
+id = "residencia-cedra"
+curso = "Residência em Inteligência Artificial"
+instituicao = "CEDRA"
+estado = "em curso"
+
+[[formacao]]
+id = "dnc"
+curso = "Formação em Ciência de Dados"
+instituicao = "DNC"
+estado = "concluida"
+ano = 2026
+certificado = "https://drive.google.com/file/d/1eQsfnpqIMUZmMay3j-DWY-MiWeS9P0Ql/view"
+
+[[formacao]]
+id = "mba-uniritter"
+curso = "MBA em Business Intelligence, Management & Analytics"
+instituicao = "UniRitter"
+estado = "concluida"
+ano = 2024
+certificado = "https://drive.google.com/file/d/1g4e4GdmAZYU2IoFrx2Bmf8psNGVTAnBt/view"
+
+[[formacao]]
+id = "la-salle"
+curso = "Bacharelado em Ciência da Computação"
+instituicao = "Universidade La Salle"
+estado = "concluida"
+ano = 2020
+certificado = "https://drive.google.com/file/d/1UtYFIc2L3uVhnTwJLtrrpS1iEDns1uYr/view"

@@ -1,2 +1,87 @@
+# Apresentação, bloco de código e resumo da trajetória.
+# Nos parágrafos, **texto** vira negrito e [texto](#id) vira link para um item da página.
+
 nome = "Matheus Belmonte"
 cargo = "Analista de BI sênior"
+cidade = "Canoas/RS"
+frase = "Trabalho com dados há mais de seis anos. Faço painel, engenharia de dados, automação e, de uns tempos pra cá, bastante coisa com IA."
+titulo = "Matheus Belmonte, dados e IA"
+foto = "foto.jpg"
+foto_alt = "Retrato de Matheus Belmonte"
+
+resumo_trajetoria = [
+  "Entrei na Fundacred como **office boy** e foi no administrativo que comecei a mexer com Power BI. Na Unifertil, trabalhei com dashboards, engenharia de dados e automação.",
+  "Hoje sou analista de BI na Unimed Vale do Sinos e uso IA no trabalho todo dia. O jeito que eu trabalho com ela está no [**sistema assistido**](#sistema-assistido), um projeto meu que está aberto no GitHub.",
+]
+
+[[ferramenta]]
+nome = "Power BI"
+icone = "powerbi.svg"
+
+[[ferramenta]]
+nome = "Python"
+icone = "python.svg"
+
+[[ferramenta]]
+nome = "Azure Synapse"
+icone = "azure.svg"
+
+[[ferramenta]]
+nome = "Databricks"
+icone = "databricks.svg"
+
+[[ferramenta]]
+nome = "BigQuery"
+icone = "googlebigquery.svg"
+
+[[ferramenta]]
+nome = "dbt"
+icone = "dbt.svg"
+
+[[ferramenta]]
+nome = "n8n"
+icone = "n8n.svg"
+
+[[ferramenta]]
+nome = "Claude"
+icone = "claude.svg"
+
+[[link]]
+nome = "GitHub"
+url = "https://github.com/Bellmonte"
+
+[[link]]
+nome = "LinkedIn"
+url = "https://www.linkedin.com/in/mbelmontee"
+
+[[link]]
+nome = "E-mail"
+url = "mailto:belmonte.matheus@gmail.com"
+
+# O bloco rotina_trabalho.py. Frente sem itens aparece como None, com o comentário ao lado.
+[codigo]
+arquivo = "rotina_trabalho.py"
+entradas = ["bancos", "sistemas", "planilhas", "apis"]
+clientes = ["áreas de negócio", "gestão"]
+entregas = ["painéis", "análises", "automações"]
+
+[[codigo.frente]]
+nome = "engenharia_de_dados"
+itens = ["SQL", "Python", "Synapse", "Databricks", "BigQuery", "dbt"]
+ancora = "fase-unifertil"
+
+[[codigo.frente]]
+nome = "bi_e_analise"
+itens = ["Power BI", "DAX", "modelagem dimensional"]
+ancora = "power-bi"
+
+[[codigo.frente]]
+nome = "ia_e_agentes"
+itens = ["LLMs", "n8n", "MCP", "Claude Code"]
+ancora = "sistema-assistido"
+
+[[codigo.frente]]
+nome = "ciencia_de_dados"
+itens = []
+comentario = "estudando, no MBA da PUCRS"
+ancora = "formacao"

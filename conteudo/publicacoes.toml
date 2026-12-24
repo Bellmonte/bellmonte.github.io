@@ -1,0 +1,46 @@
+# A página mostra as cinco visíveis mais recentes. A data só ordena, não aparece.
+# Cada publicação tem imagem com imagem_alt, ou uma frase.
+
+[[publicacao]]
+id = "processo-escrito"
+titulo = "IA nenhuma responde sobre um processo que ninguém escreveu"
+url = "https://www.linkedin.com/feed/update/urn:li:activity:7538603931296342016/"
+imagem = "post-processo-escrito.jpg"
+imagem_alt = "Ilustração de um robô olhando uma tabela com lacunas, que um documento ao lado preenche"
+publicado_em = 2026-12-15
+visivel = true
+
+[[publicacao]]
+id = "conferir-ia"
+titulo = "Confiro a resposta da IA pelo tamanho do estrago"
+url = "https://www.linkedin.com/feed/update/urn:li:activity:7536067316753571840/"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Ilustração de uma resposta de IA sobre uma régua com três níveis de conferência: olhar, investigar e validar"
+publicado_em = 2026-12-08
+visivel = true
+
+[[publicacao]]
+id = "troca-de-nuvem"
+titulo = "O que levei comigo quando troquei de nuvem"
+url = "https://www.linkedin.com/feed/update/urn:li:activity:7533531094126817281/"
+imagem = "post-troca-de-nuvem.jpg"
+imagem_alt = "Ilustração de blocos saindo de uma nuvem e chegando em outra"
+publicado_em = 2026-12-01
+visivel = true
+
+[[publicacao]]
+id = "ultimo-dia-unifertil"
+titulo = "Meu último dia na Unifertil"
+url = "https://www.linkedin.com/feed/update/urn:li:activity:7514418173027266560/"
+frase = "nada do que construí precisa de mim pra funcionar"
+publicado_em = 2026-10-09
+visivel = true
+
+[[publicacao]]
+id = "mba-pucrs-inicio"
+titulo = "Comecei o MBA em Tecnologia para Negócios na PUCRS"
+url = "https://www.linkedin.com/feed/update/urn:li:activity:7506388205852655616/"
+imagem = "post-mba-pucrs.jpg"
+imagem_alt = "Capa do MBA em Tecnologia para Negócios, com uma escada de blocos que termina numa bandeira"
+publicado_em = 2026-09-17
+visivel = true

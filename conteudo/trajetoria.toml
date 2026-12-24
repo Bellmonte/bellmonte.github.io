@@ -1,0 +1,44 @@
+# Aparece da fase mais recente para a mais antiga. Fase sem "fim" é a atual.
+
+[[fase]]
+id = "fase-unimed"
+inicio = 2026
+empresa = "Unimed Vale do Sinos"
+cargos = "Analista de BI sênior"
+texto = "Estou na área de Business Analytics. Faço modelagem em dbt e cargas no Airflow, e trabalho na migração de painéis."
+tecnologias = ["Google Cloud", "BigQuery", "dbt", "Airflow"]
+
+[[fase]]
+id = "fase-unifertil-senior"
+inicio = 2025
+fim = 2026
+empresa = "Unifertil"
+cargos = "Desenvolvedor BI sênior"
+texto = "O projeto que mais me puxou para a IA foi um agente que acompanhava a atualização dos dashboards. Quando alguma falhava, ele lia o erro e sugeria a correção."
+tecnologias = ["LLMs", "Agentes", "n8n"]
+
+[[fase]]
+id = "fase-unifertil"
+inicio = 2022
+fim = 2025
+empresa = "Unifertil"
+cargos = "Desenvolvedor BI"
+texto = "Fazia os dashboards e depois fiquei também com a engenharia de dados, em Synapse e Databricks. Foi nessa época que fiz o MBA em BI na UniRitter."
+tecnologias = ["Azure Synapse", "Databricks", "Power BI"]
+
+[[fase]]
+id = "fase-fundacred-dados"
+inicio = 2019
+fim = 2022
+empresa = "Fundacred"
+cargos = "Analista administrativo e desenvolvedor trainee"
+texto = "Fiz meus primeiros relatórios e painéis em Power BI. Também trabalhei com Synapse e Databricks."
+tecnologias = ["Power BI", "Azure Synapse", "Databricks"]
+
+[[fase]]
+id = "fase-fundacred"
+inicio = 2014
+fim = 2019
+empresa = "Fundacred"
+cargos = "Office boy e auxiliar administrativo"
+texto = "Passei para o administrativo em 2015 e no ano seguinte comecei a faculdade na La Salle."
