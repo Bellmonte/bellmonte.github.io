@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Trava de commit: bloqueia arquivo sensivel e padrao de segredo nas linhas adicionadas.
+# Roda no Git Bash do Windows sem instalar nada. Ligar com: git config core.hooksPath .githooks
+#
+# Palavra-chave (secret, token, senha...) so bloqueia quando recebe um literal entre aspas.
+# Chave privada, chave da AWS e token do GitHub bloqueiam sempre.
+# Linha com o marcador allowlist-secret passa. Use so em exemplo.
+set -euo pipefail
+shopt -s nocasematch
+
+q="[\"']"
+kw="(password|passwd|senha|secret|client_secret|token|access_token|api[_-]?key)"
+fortes="-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20}"
+padroes="(${fortes}|${kw}${q}?[[:space:]]*[:=][[:space:]]*${q}[A-Za-z0-9]|Password=[A-Za-z0-9])"
+
+achou=0
+while IFS= read -r -d '' f; do
+  case "$f" in
+    .env|.env.*|*/.env|*/.env.*|*.env|*.pem|*.key|*.pfx|*.p12|*credentials*.json|*.csv|*.xls|*.xlsx|*.pbix|*.dump)
+      echo "  [BLOQUEADO] tipo de arquivo sensivel: $f"; achou=1; continue ;;
+    local/*|*/local/*|.claude/*|*/.claude/*)
+      echo "  [BLOQUEADO] area local: $f"; achou=1; continue ;;
+    .playwright-cli/*|test-results/*|playwright-report/*|*storage-state*.json|*.trace)
+      echo "  [BLOQUEADO] artefato de navegador: $f"; achou=1; continue ;;
+  esac
+  if git diff --cached --no-renames -U0 -- ":(literal)$f" | grep -E '^\+' | grep -Ei -e "$padroes" | grep -qv 'allowlist-secret'; then
+    echo "  [BLOQUEADO] possivel segredo em: $f"; achou=1
+  fi
+done < <(git diff --cached --name-only -z --no-renames --diff-filter=ACMT)
+
+if [ "$achou" -ne 0 ]; then
+  echo "Commit bloqueado por .githooks/pre-commit. Tire o valor ou o arquivo e tente de novo."
+  exit 1
+fi

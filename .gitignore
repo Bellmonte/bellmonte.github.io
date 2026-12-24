@@ -1,0 +1,25 @@
+# gerado
+site/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# nunca entra
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*credentials*.json
+.claude/
+local/
+test-results/
+playwright-report/
+.playwright-cli/
+*.trace
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini
