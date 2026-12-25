@@ -176,6 +176,7 @@ function ligarFluxo(caixa) {
     if (parado || !visivel) return;
 
     const desenho = [...todos('.fluxo')].find((s) => s.clientWidth);
+    if (!desenho) return; // a janela pode ficar um instante sem largura
     const nome = CAMINHOS[modo][passo];
     const proximo = CAMINHOS[modo][passo + 1];
     const linha = proximo && desenho.querySelector(`[data-l="${nome}-${proximo}"]`);

@@ -196,6 +196,25 @@ def test_pausar_para_o_fluxo_e_animar_retoma(abrir):
     pagina.wait_for_function(f"antes => {foto} !== antes", arg=antes)
 
 
+def test_fluxo_sem_largura_espera_e_depois_retoma(abrir):
+    # A janela pode ficar um instante sem largura, como na troca de tela do painel do Chrome.
+    # O abrir reprova se a animação quebrar nesses quadros.
+    pagina = abrir(reduced_motion="no-preference")
+    pagina.locator("#fluxo").scroll_into_view_if_needed()
+    pagina.wait_for_function("document.querySelector('.f-larga .n.on')")
+    antes = pagina.evaluate(
+        """async () => {
+            const desenhos = document.querySelectorAll('.fluxo');
+            desenhos.forEach((d) => { d.style.display = 'none'; });
+            for (let i = 0; i < 5; i += 1) await new Promise(requestAnimationFrame);
+            const foto = document.querySelector('.f-larga').innerHTML;
+            desenhos.forEach((d) => { d.style.display = ''; });
+            return foto;
+        }"""
+    )
+    pagina.wait_for_function("antes => document.querySelector('.f-larga').innerHTML !== antes", arg=antes)
+
+
 def test_movimento_reduzido_comeca_parado_e_aceso(abrir):
     pagina = abrir()
     pagina.locator("#fluxo").scroll_into_view_if_needed()
