@@ -3,6 +3,7 @@
 uv run gerar.py            confere o conteúdo e gera o site
 uv run gerar.py --validar  só confere o conteúdo
 uv run gerar.py --servir   gera e abre um servidor local
+uv run gerar.py --feedbacks  gera com os feedbacks aprovados na planilha
 """
 
 import argparse
@@ -18,6 +19,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup, escape
 
+from feedbacks import FeedbackIndisponivel, ler_aprovados
 from validacao import FRENTE, TIPOS, validar
 
 RAIZ = Path(__file__).parent
@@ -28,6 +30,7 @@ SECOES = {
     "trajetoria": "Trajetória",
     "formacao": "Formação",
     "publicacoes": "Publicações",
+    "feedbacks": "Feedbacks",
 }
 
 
@@ -50,7 +53,7 @@ def conferir(conteudo: dict) -> None:
         raise ConteudoInvalido("\n".join(erros))
 
 
-def organizar(conteudo: dict) -> dict:
+def organizar(conteudo: dict, feedbacks: list[dict] = ()) -> dict:
     """Ordena, corta e tira o que está invisível. O modelo só desenha."""
 
     def itens(arquivo: str) -> list[dict]:
@@ -64,14 +67,16 @@ def organizar(conteudo: dict) -> dict:
     codigo = conteudo["pagina"]["codigo"]
     codigo = codigo | {"frente": [dict.fromkeys(FRENTE) | f for f in codigo["frente"]]}
     dados = {
-        "pagina": conteudo["pagina"] | {"codigo": codigo},
+        "pagina": {"envio_de_feedback": None} | conteudo["pagina"] | {"codigo": codigo},
         "projetos": projetos,
         "fases": sorted(itens("trajetoria"), key=lambda f: f["inicio"], reverse=True),
         "destaques": [f for f in formacao if f["destaque"]],
         "cursos": [f for f in formacao if not f["destaque"]],
         "publicacoes": publicacoes[:PUBLICACOES_NA_PAGINA],
+        "feedbacks": feedbacks,
     }
-    cheias = {"projetos": projetos, "trajetoria": dados["fases"], "formacao": formacao, "publicacoes": publicacoes}
+    cheias = {"projetos": projetos, "trajetoria": dados["fases"], "formacao": formacao}
+    cheias |= {"publicacoes": publicacoes, "feedbacks": feedbacks}
     return dados | {"menu": [(id_, nome) for id_, nome in SECOES.items() if cheias[id_]]}
 
 
@@ -111,14 +116,16 @@ def criar_ambiente() -> Environment:
     return ambiente
 
 
-def montar_html(conteudo: dict, modelo: str = "pagina") -> str:
-    return criar_ambiente().get_template(f"{modelo}.html.j2").render(**organizar(conteudo))
+def montar_html(conteudo: dict, modelo: str = "pagina", feedbacks: list[dict] = ()) -> str:
+    return criar_ambiente().get_template(f"{modelo}.html.j2").render(**organizar(conteudo, feedbacks))
 
 
-def gerar(destino: Path = SITE) -> Path:
+def gerar(destino: Path = SITE, com_feedbacks: bool = False) -> Path:
     conteudo = ler_conteudo()
     conferir(conteudo)
-    paginas = {"index": montar_html(conteudo), "404": montar_html(conteudo, "404")}
+    envio = conteudo["pagina"].get("envio_de_feedback")
+    feedbacks = ler_aprovados(envio) if com_feedbacks and envio else []
+    paginas = {"index": montar_html(conteudo, feedbacks=feedbacks), "404": montar_html(conteudo, "404")}
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(RAIZ / "estatico", destino) if (RAIZ / "estatico").exists() else destino.mkdir(parents=True)
@@ -151,6 +158,7 @@ def main() -> None:
     opcoes = argparse.ArgumentParser(description="Gera a página do portfólio.")
     opcoes.add_argument("--servir", action="store_true", help="abre um servidor local depois de gerar")
     opcoes.add_argument("--validar", action="store_true", help="só confere o conteúdo")
+    opcoes.add_argument("--feedbacks", action="store_true", help="inclui os feedbacks aprovados na planilha")
     opcoes.add_argument("--porta", type=int, default=8000)
     escolha = opcoes.parse_args()
     try:
@@ -158,9 +166,11 @@ def main() -> None:
             conferir(ler_conteudo())
             print("Conteúdo sem erro.")
             return
-        print(f"Gerado: {gerar().relative_to(RAIZ)}")
+        print(f"Gerado: {gerar(com_feedbacks=escolha.feedbacks).relative_to(RAIZ)}")
     except ConteudoInvalido as erros:
         sys.exit(f"Nada foi gerado. Corrija:\n{erros}")
+    except FeedbackIndisponivel as motivo:
+        sys.exit(f"Nada foi gerado: {motivo}.")
     if escolha.servir:
         servir(escolha.porta)
 

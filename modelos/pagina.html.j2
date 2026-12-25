@@ -30,6 +30,12 @@
 <a class="certo" href="{{ item.certificado }}" target="_blank" rel="noopener" aria-label="Ver certificado: {{ item.curso }}, abre em nova aba">Ver certificado</a>
 {% endif %}
 {% endmacro %}
+{% macro deixar_feedback() %}
+{% if pagina.envio_de_feedback %}
+<button class="opinar" type="button" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Deixar um feedback</button>
+{% endif %}
+{% endmacro %}
+{% macro erro(campo) %}<p class="erro" id="erro-{{ campo }}" hidden></p>{% endmacro %}
 {% macro literais(lista) %}{% for t in lista %}<span class="literal">"{{ t }}"</span>{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
 <!doctype html>
 <html lang="pt-BR">
@@ -77,6 +83,7 @@
         {% endfor %}
       </ul>
     </nav>
+    {{ deixar_feedback() }}
     <div class="redes">
       {% for l in pagina.link %}
       <a href="{{ l.url }}">{{ l.nome }}</a>
@@ -205,6 +212,63 @@
         {{ setas("posts") }}
       </div>
     </section>
+    {% endif %}
+
+    {% if feedbacks %}
+    <section id="feedbacks">
+      <div class="titulo-acao">
+        <h2>Feedbacks</h2>
+        {{ deixar_feedback() }}
+      </div>
+      <div class="carrossel" role="group" aria-label="Feedbacks">
+        <ul class="trilho" id="lista-feedbacks" tabindex="0" aria-label="Feedbacks">
+          {% for item in feedbacks %}
+          <li class="feedback">
+            <blockquote>{{ item.texto }}</blockquote>
+            <p class="quem-fala"><strong>{{ item.nome }}</strong>{% if item.cargo %}<span>{{ item.cargo }}</span>{% endif %}{% if item.lugar %}<span>{{ item.lugar }}</span>{% endif %}</p>
+          </li>
+          {% endfor %}
+        </ul>
+        {{ setas("lista-feedbacks") }}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if pagina.envio_de_feedback %}
+    <dialog id="form-feedback" aria-labelledby="form-titulo">
+      <form novalidate data-envio="{{ pagina.envio_de_feedback }}">
+        <h2 id="form-titulo">Deixar um feedback</h2>
+        <label for="nome">Seu nome</label>
+        <input id="nome" name="nome" maxlength="80" placeholder="Ex.: João Silva" required autocomplete="name" aria-describedby="erro-nome">
+        {{ erro("nome") }}
+        <label for="texto">Seu feedback</label>
+        <textarea id="texto" name="texto" rows="4" maxlength="400" placeholder="Conte como foi trabalhar, estudar ou conviver comigo" required aria-describedby="conta-texto erro-texto"></textarea>
+        <p class="conta" id="conta-texto">Até 400 caracteres</p>
+        {{ erro("texto") }}
+        <fieldset>
+          <legend>De onde a gente se conhece <span class="op">(opcional)</span></legend>
+          <div class="lugares">
+            {% for l in ["Trabalho", "Faculdade", "Cursos", "Área de dados e IA", "LinkedIn", "Amizade", "Outro lugar"] %}
+            <label><input type="checkbox" name="lugar" value="{{ l }}"><span>{{ l }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <label for="cargo">Cargo e empresa <span class="op">(opcional)</span></label>
+        <input id="cargo" name="cargo" maxlength="120" placeholder="Ex.: Analista, Empresa X" autocomplete="off">
+        <label for="perfil">Seu LinkedIn <span class="op">(opcional)</span></label>
+        <input id="perfil" name="perfil" maxlength="200" inputmode="url" placeholder="linkedin.com/in/seu-nome" autocomplete="off">
+        <input name="isca" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+        <label class="aceite"><input id="aceite" name="aceite" type="checkbox" required aria-describedby="erro-aceite"><span>Autorizo mostrar estas respostas na página.</span></label>
+        {{ erro("aceite") }}
+        <p class="aviso" role="status"></p>
+        <div class="acoes"><button class="botao claro" type="button" data-fechar>Cancelar</button><button class="botao" type="submit">Enviar</button></div>
+      </form>
+      <div class="obrigado" tabindex="-1" hidden>
+        <h2>Recebi seu feedback</h2>
+        <p>Obrigado! Ele aparece aqui na página depois que eu aprovar.</p>
+        <div class="acoes"><button class="botao claro" type="button" data-fechar>Fechar</button></div>
+      </div>
+    </dialog>
     {% endif %}
   </main>
 </div>

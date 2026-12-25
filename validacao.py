@@ -8,6 +8,10 @@ from urllib.parse import urlsplit
 
 LINKEDIN = {"www.linkedin.com", "linkedin.com", "lnkd.in"}
 SECOES = {"projetos", "trajetoria", "formacao", "publicacoes"}
+RESERVADOS = {
+    "feedbacks", "form-feedback", "fluxo", "tema", "posts", "mais-projetos", "lista-feedbacks", "form-titulo", "nome",
+    "texto", "cargo", "perfil", "aceite", "conta-texto", "erro-nome", "erro-texto", "erro-aceite",
+}  # fmt: skip
 NOMES_DE_TIPO = {str: "texto", int: "número inteiro", bool: "true ou false", date: "data", list: "lista de textos"}
 ANCORA = re.compile(r"\]\(([^)]*)\)")
 
@@ -33,6 +37,7 @@ PAGINA = {
     "nome": Campo(), "cargo": Campo(), "cidade": Campo(), "frase": Campo(), "titulo": Campo(),
     "endereco": Campo(hosts=frozenset({"bellmonte.github.io"})), "iniciais": Campo(), "previa_temas": Campo(),
     "foto": Campo(pasta="estatico/img"), "foto_alt": Campo(), "resumo_trajetoria": Campo(list),
+    "envio_de_feedback": link("script.google.com", obrigatorio=False),
 }
 FERRAMENTA = {"nome": Campo(), "icone": Campo(pasta="estatico/icones")}
 LINK = {"nome": Campo(), "url": link("github.com", *LINKEDIN, email=True)}
@@ -160,7 +165,7 @@ def validar(conteudo: dict, raiz: Path) -> list[str]:
                     visiveis.add(item["id"])
 
     # o id vira endereço dentro da página, então não pode repetir nem entre arquivos
-    vistos = set(SECOES)
+    vistos = SECOES | RESERVADOS
     for arquivo, id_ in ids:
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", id_):
             c.erro(arquivo, id_, "id", "use só letra minúscula sem acento, número e hífen")
@@ -194,6 +199,9 @@ def regras_do_item(c: Conferencia, arquivo: str, item: dict) -> None:
 
 def regras_da_pagina(c: Conferencia, pagina: dict, ids: set[str]) -> None:
     c.campos("pagina", "", {k: v for k, v in pagina.items() if k not in ("ferramenta", "link", "codigo")}, PAGINA)
+    envio = pagina.get("envio_de_feedback")
+    if isinstance(envio, str) and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", envio):
+        c.erro("pagina", "", "envio_de_feedback", "use o endereço do app da Web, que termina em /exec")
     c.blocos("pagina", pagina, "ferramenta", FERRAMENTA)
     c.blocos("pagina", pagina, "link", LINK)
     codigo = pagina.get("codigo", {})

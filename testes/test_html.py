@@ -147,7 +147,9 @@ def test_pagina_de_erro_funciona_em_qualquer_endereco(site, html_404):
 
 
 def test_css_nao_tem_classe_sem_uso(site, html_404):
-    usadas = Leitor(montar_html(ler_conteudo(EXEMPLO)) + html_404).classes  # o exemplo usa todas as opções
+    # o exemplo e um feedback completo usam todas as opções
+    feedback = {"nome": "Ana", "texto": "Texto", "cargo": "Cargo", "lugar": "Trabalho"}
+    usadas = Leitor(montar_html(ler_conteudo(EXEMPLO), feedbacks=[feedback]) + html_404).classes
     css = re.sub(r"/\*.*?\*/|url\([^)]*\)", "", (site / "css" / "pagina.css").read_text(encoding="utf-8"), flags=re.S)
     scripts = "".join(a.read_text(encoding="utf-8") for a in (site / "js").glob("*.js"))
     sobra = {c for c in re.findall(r"\.([a-z][\w-]*)", css) if c not in usadas and f"'{c}'" not in scripts}

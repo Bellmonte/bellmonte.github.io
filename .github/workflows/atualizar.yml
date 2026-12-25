@@ -1,0 +1,25 @@
+name: Atualizar feedbacks
+
+# Separado do Publicar porque o GitHub desliga a rotina diária de repositório parado por 60 dias,
+# e isso não pode desligar a publicação de conteúdo.
+on:
+  schedule:
+    - cron: "17 10 * * *" # 7h17 em Brasília
+  workflow_dispatch:
+    inputs:
+      sem_feedbacks:
+        description: Publicar sem nenhum feedback, sem depender da planilha
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  atualizar:
+    uses: ./.github/workflows/publicar.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      sem_feedbacks: ${{ inputs.sem_feedbacks || false }}

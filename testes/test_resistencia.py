@@ -45,10 +45,10 @@ def test_todo_texto_fica_visivel(abrir):
     for tela in (COMPUTADOR, CELULAR):
         pagina.set_viewport_size(tela)
         pagina.wait_for_timeout(60)
-        # fora da conta: o menu, que some no celular, e o fluxo, que tem dois desenhos
+        # fora da conta: o menu, que some no celular, o fluxo, que tem dois desenhos, e a janela fechada
         apagados = pagina.evaluate(
             """[...document.querySelectorAll('h1, h2, h3, p, li, a, .ano, .fala')]
-                .filter((e) => !e.closest('.menu, .so-leitor, .fluxo'))
+                .filter((e) => !e.closest('.menu, .so-leitor, .fluxo, dialog'))
                 .filter((e) => {
                     const r = e.getBoundingClientRect();
                     const cor = getComputedStyle(e).color;

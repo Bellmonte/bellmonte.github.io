@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      sem_feedbacks:
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -26,7 +31,7 @@ jobs:
       - run: uv run gerar.py --validar
       - run: uv run playwright install --with-deps chromium firefox webkit
       - run: uv run pytest -n auto # um teste por núcleo do servidor
-      - run: uv run gerar.py
+      - run: uv run gerar.py ${{ !inputs.sem_feedbacks && '--feedbacks' || '' }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

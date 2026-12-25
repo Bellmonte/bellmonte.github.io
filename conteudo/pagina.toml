@@ -16,6 +16,8 @@ resumo_trajetoria = [
   "Entrei na Fundacred como **office boy** e foi no administrativo que comecei a mexer com Power BI. Na Unifertil, trabalhei com dashboards, engenharia de dados e automação.",
   "Antes de entrar na Unimed Vale do Sinos, onde hoje sou analista de BI, montei o [**sistema assistido**](#sistema-assistido). É o meu jeito de trabalhar com IA, e deixei aberto no GitHub.",
 ]
+# Janela de feedback. Sem esta linha, o botão some. Ver planilha/LEIA-ME.md
+envio_de_feedback = "https://script.google.com/macros/s/AKfycbwts2o858D-8WUBtDHtVXs2TAobBwXEmsgDZeUfWo9hKK89M_7KcV9TtyKaOxgtOtVE3Q/exec"
 
 [[ferramenta]]
 nome = "Power BI"

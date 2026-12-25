@@ -103,9 +103,3 @@ Com a preferência de movimento reduzido, o fluxo começa parado e a rolagem é 
 3. Barra de janela com três bolinhas no bloco de código.
 4. Contador de números, mural de logos ou nota de habilidade em porcentagem.
 5. Azul de destaque em mais de um botão.
-
-## Lacunas
-
-O formulário e a lista de feedbacks estão desenhados aqui e ainda não existem na página.
-
-Falta desenhar os estados "enviando", "enviado" e "falhou" do formulário.

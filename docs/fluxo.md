@@ -14,10 +14,13 @@ flowchart TD
     C --> D[Trajetória]
     D --> E[Formação]
     E --> F[Publicações]
+    F --> G[Feedbacks]
     A -.->|menu ou frente de trabalho| C
     C -.->|abrir projeto| H[GitHub]
     E -.->|ver certificado| I[Google Drive]
     F -.->|abrir publicação| J[LinkedIn]
+    A -.->|deixar um feedback| K[Janela do formulário]
+    G -.->|deixar um feedback| K
 ```
 
 ## Ações
@@ -31,16 +34,36 @@ flowchart TD
 | Link de projeto ou publicação | abre na mesma aba, e o voltar do navegador retorna à página |
 | Ver certificado | abre o arquivo em outra aba, só para leitura |
 | Botão de tema | alterna claro e escuro, e a escolha é lembrada |
+| Deixar um feedback | abre a janela sobre a página, que para de rolar enquanto ela está aberta |
+
+## Formulário de feedback
+
+Nome, feedback e autorização são obrigatórios. De onde se conhecem, cargo e empresa, e LinkedIn são
+opcionais. O feedback tem até 400 caracteres, com contador.
+
+| Situação | O que acontece |
+|---|---|
+| Falta um obrigatório | nada é enviado, o motivo aparece junto do campo e o foco vai para o primeiro que falta |
+| Janela fechada sem enviar | o que foi escrito fica guardado no navegador da pessoa |
+| Enviando | o botão fica desativado, para não enviar duas vezes |
+| Enviado | a janela agradece, e o rascunho é apagado |
+| Limite do dia atingido | a janela mantém o texto e pede para tentar no dia seguinte |
+| Falha no envio | a janela avisa, mantém o texto e permite tentar de novo |
+| Janela fechada durante o envio | o resultado aparece quando a pessoa abre de novo |
+| Escape ou Cancelar | fecha, e o foco volta ao botão que abriu |
+
+Um feedback só aparece na página depois de aprovado por Matheus Belmonte.
 
 ## Estados da página
 
 | Situação | O que acontece |
 |---|---|
 | Carregando | o conteúdo já vem no HTML, por isso não há tela de espera |
-| Sem JavaScript | o conteúdo e os links aparecem. Somem o botão de tema e os controles do fluxo |
+| Sem JavaScript | o conteúdo e os links aparecem. Somem o botão de tema, os controles do fluxo e o botão de feedback |
 | Movimento reduzido | o fluxo começa parado e a rolagem é imediata |
 | Menos de cinco publicações | aparecem as que houver |
 | Nenhuma publicação | a seção e o item do menu somem |
+| Nenhum feedback aprovado | a seção e o item do menu somem, e o botão do menu lateral continua |
 | Janela muito baixa | a foto some e a coluna passa a rolar, para nenhum link ficar fora do alcance |
-| Endereço que não existe | aparece a página de erro, com o link para a inicial |
 | Destino externo fora do ar | o erro é do outro site, e o voltar retorna à página |
+| Endereço que não existe | aparece a página de erro, com o link para a inicial |

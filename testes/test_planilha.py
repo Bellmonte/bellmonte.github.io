@@ -1,0 +1,138 @@
+"""O script da planilha, rodando no navegador com uma planilha de mentira."""
+
+import json
+
+import pytest
+
+from gerar import RAIZ
+
+PLANILHA_DE_MENTIRA = """
+const guardadas = [];   // sem o cabeçalho
+const valor = (v) => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v);
+const aba = {
+    getLastRow: () => guardadas.length + 1,
+    getRange: (linha, coluna, linhas) => ({
+        getValues: () => guardadas.slice(linha - 2, linha - 2 + linhas),
+        setValues: ([l]) => {
+            if (l.some((v) => typeof v === 'string' && v.startsWith('='))) throw new Error('virou fórmula');
+            guardadas[linha - 2] = l.map(valor);
+        },
+        insertCheckboxes: () => {},
+    }),
+};
+let trancada = false;
+let relogio = new Date('2026-12-26T15:00:00Z');
+const SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: () => aba }), flush: () => {} };
+const LockService = { getScriptLock: () => ({ tryLock: () => !trancada, releaseLock: () => {} }) };
+const Utilities = {
+    formatDate: (data, fuso) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso, dateStyle: 'short' }).format(data),
+};
+const ContentService = {
+    MimeType: { JSON: 'json' },
+    createTextOutput: (texto) => ({ setMimeType: () => JSON.parse(texto) }),
+};
+"""
+CODIGO = "00000000-0000-4000-8000-000000000001"
+ENVIO = {"nome": "Ana", "texto": "Bom de trabalhar.", "lugar": ["Trabalho"], "cargo": "", "perfil": "", "codigo": CODIGO}
+
+
+@pytest.fixture
+def script(motores):
+    pagina = motores("chromium").new_page()
+    codigo = (RAIZ / "planilha" / "Codigo.js").read_text(encoding="utf-8")
+    pagina.add_script_tag(content=PLANILHA_DE_MENTIRA + codigo)
+
+    def enviar(corpo=None, **campos):
+        corpo = json.dumps(ENVIO | {"aceite": True} | campos) if corpo is None else corpo
+        return pagina.evaluate("corpo => doPost({ postData: { contents: corpo } })", corpo)
+
+    enviar.rodar = pagina.evaluate
+    yield enviar
+    pagina.close()
+
+
+def codigo(numero):
+    return f"{numero:08x}-0000-4000-8000-000000000000"
+
+
+def test_envio_valido_grava_uma_linha_sem_aprovar(script):
+    assert script(cargo=" Analista ", perfil="linkedin.com/in/ana", lugar=["Cursos", "Trabalho"]) == {"ok": True}
+    [linha] = script.rodar("guardadas.map((l) => [l[0], l[1] instanceof Date, ...l.slice(2)])")
+    esperada = [False, True, "Ana", "Bom de trabalhar.", "Trabalho, Cursos", "Analista", "linkedin.com/in/ana", CODIGO]
+    assert linha == esperada
+    assert script.rodar("doGet()") == {"ok": True, "feedbacks": []}
+
+
+def test_repetir_o_mesmo_codigo_nao_cria_outra_linha(script):
+    assert script() == script() == {"ok": True}
+    assert script.rodar("guardadas.length") == 1
+
+
+@pytest.mark.parametrize(
+    "campos",
+    [
+        {"aceite": False}, {"aceite": "true"}, {"nome": "  "}, {"texto": ""}, {"nome": "a" * 81}, {"texto": "a" * 401},
+        {"cargo": "a" * 121}, {"perfil": "a" * 201}, {"nome": 5}, {"texto": None}, {"lugar": "Trabalho"},
+        {"lugar": ["Lugar inventado"]}, {"codigo": "1"}, {"codigo": None}, {"codigo": [CODIGO]}, {"isca": "robô"},
+    ],
+    ids=str,
+)  # fmt: skip
+def test_envio_fora_da_regra_e_recusado(script, campos):
+    assert script(**campos) == {"ok": False, "motivo": "invalido"}
+    assert script.rodar("guardadas.length") == 0
+
+
+@pytest.mark.parametrize("corpo", ["", "não é json", "null", "[]", "5", '{"nome":"' + "a" * 9000 + '"}'])
+def test_corpo_estranho_e_recusado(script, corpo):
+    assert script(corpo) == {"ok": False, "motivo": "invalido"}
+
+
+def test_no_limite_exato_passa(script):
+    assert script(nome="n" * 80, texto="t" * 400, cargo="c" * 120, perfil="p" * 200) == {"ok": True}
+
+
+def test_formula_vira_texto(script):
+    assert script(nome="=1+1", texto="+55", cargo="@x", perfil="-2") == {"ok": True}
+    assert script.rodar("guardadas[0].slice(2, 7)") == ["=1+1", "+55", "Trabalho", "@x", "-2"]
+
+
+def test_caractere_que_engana_ou_quebra_e_tirado(script):
+    sujo = '{"nome":"A\\u202ena\\u0000","texto":"Linha 1\\nLinha 2 \\ud83d \\ud83d\\ude00","aceite":true,"codigo":"' + CODIGO + '"}'
+    assert script(sujo) == {"ok": True}
+    assert script.rodar("guardadas[0].slice(2, 4)") == ["Ana", "Linha 1\nLinha 2  😀"]
+
+
+def test_planilha_cheia_nao_promete_amanha(script):
+    script.rodar("() => { for (let i = 0; i < 2000; i++) guardadas.push([false, new Date(0), 'a', 'b', '', '', '', String(i)]); }")
+    assert script() == {"ok": False, "motivo": "falha"}
+
+
+def test_teto_do_dia_barra_e_no_dia_seguinte_volta(script):
+    for n in range(40):
+        assert script(codigo=codigo(n)) == {"ok": True}
+    assert script(codigo=codigo(99)) == {"ok": False, "motivo": "limite"}
+    assert script(codigo=codigo(5)) == {"ok": True}  # quem já enviou continua recebendo a confirmação
+    script.rodar("guardadas.forEach((l) => { l[1] = new Date(Date.now() - 864e5 * 2); })")
+    assert script(codigo=codigo(99)) == {"ok": True}
+
+
+def test_planilha_ocupada_avisa(script):
+    script.rodar("() => { trancada = true; }")
+    assert script() == {"ok": False, "motivo": "ocupado"}
+
+
+def test_so_o_aprovado_sai_e_sem_o_linkedin(script):
+    for n in range(3):
+        script(codigo=codigo(n), nome=f"Pessoa {n}", cargo="Cargo", perfil="linkedin.com/in/segredo")
+    script.rodar("() => { guardadas[0][0] = true; guardadas[2][0] = true; }")
+    resposta = script.rodar("doGet()")
+    comum = {"texto": "Bom de trabalhar.", "lugar": "Trabalho", "cargo": "Cargo"}
+    assert resposta["feedbacks"] == [{"nome": "Pessoa 2"} | comum, {"nome": "Pessoa 0"} | comum]
+    assert "segredo" not in json.dumps(resposta)
+    script.rodar("() => { guardadas[2][0] = false; }")
+    assert [f["nome"] for f in script.rodar("doGet().feedbacks")] == ["Pessoa 0"]
+
+
+def test_erro_do_google_vira_falha_sem_detalhe(script):
+    script.rodar("() => { aba.getLastRow = () => { throw new Error('detalhe interno'); }; }")
+    assert script() == {"ok": False, "motivo": "falha"}

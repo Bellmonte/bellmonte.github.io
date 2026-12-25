@@ -226,7 +226,149 @@ function ligarFluxo(caixa) {
   requestAnimationFrame(animar);
 }
 
+function ligarFeedback(janela) {
+  const RASCUNHO = 'feedback-rascunho';
+  const ESPERA = 45_000; // a planilha do Google às vezes demora para acordar
+  const REGRAS = {
+    nome: 'Preencha o seu nome.',
+    texto: 'Escreva o seu feedback.',
+    aceite: 'Para enviar, marque a autorização.',
+  };
+  const FALHAS = {
+    limite: 'Já chegaram muitos feedbacks hoje. O que você escreveu ficou guardado aqui, tente de novo amanhã.',
+    outra: 'Não consegui enviar agora. O que você escreveu ficou guardado aqui, tente de novo.',
+  };
+  const form = janela.querySelector('form');
+  const obrigado = janela.querySelector('.obrigado');
+  const aviso = form.querySelector('.aviso');
+  const enviar = form.querySelector('[type=submit]');
+  const conta = document.getElementById('conta-texto');
+  const lugares = [...form.querySelectorAll('[name=lugar]')];
+  const campos = ['nome', 'texto', 'cargo', 'perfil'].map((nome) => form.elements.namedItem(nome));
+  const aceite = form.elements.namedItem('aceite');
+  let codigo = ''; // muda quando a resposta muda, para a planilha reconhecer um envio repetido
+  let enviando = false;
+  let novidade = false; // a resposta chegou com a janela fechada
+
+  const respostas = () => ({
+    ...Object.fromEntries(campos.map((c) => [c.name, c.value])),
+    lugar: lugares.filter((l) => l.checked).map((l) => l.value),
+  });
+  const guardar = (valor) => {
+    try {
+      if (valor) localStorage.setItem(RASCUNHO, JSON.stringify(valor));
+      else localStorage.removeItem(RASCUNHO);
+    } catch {
+      // sem armazenamento, segue sem rascunho
+    }
+  };
+  const recuperar = () => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(RASCUNHO)) ?? {};
+      campos.forEach((c) => {
+        if (typeof salvo[c.name] === 'string') c.value = salvo[c.name].slice(0, c.maxLength);
+      });
+      lugares.forEach((l) => { l.checked = Array.isArray(salvo.lugar) && salvo.lugar.includes(l.value); });
+      if (typeof salvo.codigo === 'string') codigo = salvo.codigo;
+    } catch {
+      // rascunho ilegível é ignorado
+    }
+  };
+  const contar = () => {
+    const texto = form.elements.namedItem('texto');
+    const usados = texto.value.length;
+    conta.textContent = usados ? `${usados} de ${texto.maxLength} caracteres` : `Até ${texto.maxLength} caracteres`;
+    conta.classList.toggle('cheio', usados >= texto.maxLength);
+  };
+  const conferir = (nome) => {
+    const campo = form.elements.namedItem(nome);
+    const erro = document.getElementById(`erro-${nome}`);
+    const certo = campo === aceite ? campo.checked : campo.value.trim() !== '';
+    erro.textContent = certo ? '' : REGRAS[nome];
+    erro.hidden = certo;
+    if (certo) campo.removeAttribute('aria-invalid');
+    else campo.setAttribute('aria-invalid', 'true');
+    return certo;
+  };
+  const mostrar = (enviado) => {
+    form.hidden = enviado;
+    obrigado.hidden = !enviado;
+  };
+  const ocupar = (sim) => {
+    enviando = sim;
+    enviar.disabled = sim;
+    enviar.textContent = sim ? 'Enviando' : 'Enviar';
+    [...campos, ...lugares, aceite].forEach((c) => { c.disabled = sim; });
+  };
+
+  document.querySelectorAll('.opinar').forEach((botao) => {
+    botao.addEventListener('click', () => {
+      if (!enviando && !novidade) {
+        aviso.textContent = '';
+        mostrar(false);
+      }
+      novidade = false;
+      janela.showModal();
+      if (!obrigado.hidden) obrigado.focus();
+    });
+    botao.hidden = false;
+  });
+  janela.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => janela.close()));
+
+  form.addEventListener('input', (evento) => {
+    if (evento.target !== aceite) {
+      codigo = '';
+      guardar(respostas());
+      contar();
+    }
+    if (evento.target.hasAttribute('aria-invalid')) conferir(evento.target.name);
+  });
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (enviando) return;
+    aviso.textContent = '';
+    const [falta] = Object.keys(REGRAS).filter((nome) => !conferir(nome));
+    if (falta) {
+      form.elements.namedItem(falta).focus();
+      return;
+    }
+    codigo ||= crypto.randomUUID();
+    const envio = { ...respostas(), codigo };
+    guardar(envio);
+    const corpo = JSON.stringify({ ...envio, aceite: true, isca: form.elements.namedItem('isca').value });
+    ocupar(true);
+    aviso.textContent = 'Enviando, pode levar alguns segundos.';
+    let resposta;
+    try {
+      // texto simples, porque o Google não responde à consulta prévia que o navegador faz para JSON
+      const pedido = await fetch(form.dataset.envio, { method: 'POST', body: corpo, signal: AbortSignal.timeout(ESPERA) });
+      resposta = await pedido.json();
+    } catch {
+      resposta = { ok: false };
+    }
+    ocupar(false);
+    novidade = !janela.open;
+    if (resposta?.ok !== true) {
+      aviso.textContent = FALHAS[resposta?.motivo] ?? FALHAS.outra;
+      enviar.focus();
+      return;
+    }
+    guardar(null);
+    codigo = '';
+    form.reset();
+    contar();
+    aviso.textContent = '';
+    mostrar(true);
+    obrigado.focus();
+  });
+
+  recuperar();
+  contar();
+}
+
 ligarTema();
 document.querySelectorAll('.carrossel').forEach(ligarCarrossel);
 ligarMenu();
 document.querySelectorAll('#fluxo').forEach(ligarFluxo);
+document.querySelectorAll('#form-feedback').forEach(ligarFeedback);
