@@ -38,6 +38,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ pagina.titulo }}</title>
 <meta name="description" content="{{ pagina.frase }}">
+<link rel="canonical" href="{{ pagina.endereco }}">
+<meta property="og:type" content="profile">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{ pagina.endereco }}">
+<meta property="og:title" content="{{ pagina.titulo }}">
+<meta property="og:description" content="{{ pagina.frase }}">
+<meta property="og:image" content="{{ pagina.endereco }}img/previa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ pagina.foto_alt }}, {{ pagina.cargo }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone-48.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preload" href="fontes/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/pagina.css">
 <script src="js/tema.js"></script>

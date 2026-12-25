@@ -77,6 +77,9 @@ Não há sombra: o que separa é a borda de 1 px.
 - **Carrossel.** Setas à direita, abaixo dos itens. Somem quando tudo cabe.
 - **Menu.** Linha vertical com um marcador por seção, cheio na atual.
 - **Link de certificado.** "Ver certificado", à direita da formação.
+- **Prévia do link.** 1200 x 630, no escuro, com foto, nome, cargo e temas. Sai de `imagens.py`.
+- **Ícone da aba.** As iniciais em branco sobre `botao`.
+- **Página de erro.** Mesmo estilo, com uma frase e o caminho para a página inicial.
 - **Foco.** Contorno de 3 px em `acento` em tudo que é clicável.
 - **Alvo de toque.** Pelo menos 44 px no celular. No computador com janela baixa, o menu desce a 33 px.
 
@@ -105,6 +108,4 @@ Com a preferência de movimento reduzido, o fluxo começa parado e a rolagem é 
 
 O formulário e a lista de feedbacks estão desenhados aqui e ainda não existem na página.
 
-Falta desenhar a imagem de prévia do link, o ícone da aba, a página de erro 404 e os estados "enviando",
-"enviado" e "falhou" do formulário. O tamanho de toque do link de certificado está em 40 px no protótipo
-e sobe para 44 px no celular durante a construção.
+Falta desenhar os estados "enviando", "enviado" e "falhou" do formulário.

@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 
 import pytest
 
-from gerar import RAIZ, gerar, ler_conteudo, montar_html, texto_rico
+from gerar import RAIZ, gerar, ler_conteudo, montar_html, tamanho_da_imagem, texto_rico
 
 
 @pytest.fixture(scope="module")
@@ -15,6 +15,11 @@ def site(tmp_path_factory):
 @pytest.fixture(scope="module")
 def html(site):
     return (site / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def html_404(site):
+    return (site / "404.html").read_text(encoding="utf-8")
 
 
 class Leitor(HTMLParser):
@@ -50,6 +55,7 @@ def test_links_internos_existem_e_ids_nao_repetem(html):
 def test_arquivos_usados_existem_e_sao_do_proprio_site(site, html):
     marcas = Leitor(html).marcas
     usados = [a["src"] for _, a in marcas if "src" in a] + [a["href"] for m, a in marcas if m == "link"]
+    usados.remove(ler_conteudo()["pagina"]["endereco"])  # o endereço canônico é a própria página
     css = (site / "css" / "pagina.css").read_text(encoding="utf-8")
     usados += ["css/" + u for u in re.findall(r'url\("([^"]+)"\)', css)]
     assert usados and all((site / u).is_file() for u in usados), usados
@@ -69,13 +75,31 @@ def test_nao_mostra_data_de_publicacao_nem_telefone(html):
 
 
 def test_primeira_carga_cabe_em_1_mb(site):
-    assert sum(a.stat().st_size for a in site.rglob("*") if a.is_file() and a.suffix != ".txt") <= 1_000_000
+    # a prévia e o ícone grande só são baixados por outros sites e aparelhos
+    fora = {"previa.jpg", "icone-180.png", "404.html", "OFL.txt"}
+    arquivos = [a for a in site.rglob("*") if a.is_file() and a.name not in fora and a.parent.name != "icones"]
+    assert sum(a.stat().st_size for a in arquivos) <= 1_000_000
 
 
-def test_css_nao_tem_classe_sem_uso(site, html):
+def test_previa_do_link(site, html):
+    metas = {a.get("property"): a.get("content") for m, a in Leitor(html).marcas if m == "meta"}
+    endereco = ler_conteudo()["pagina"]["endereco"]
+    assert metas["og:title"] and metas["og:description"] and metas["og:url"] == endereco
+    assert (site / metas["og:image"].removeprefix(endereco)).is_file()
+    assert tamanho_da_imagem("previa.jpg") == (1200, 630)
+
+
+def test_pagina_de_erro_funciona_em_qualquer_endereco(site, html_404):
+    marcas = Leitor(html_404).marcas
+    caminhos = [a.get("src") or a.get("href") for _, a in marcas if a.get("src") or a.get("href")]
+    assert "/" in caminhos and all(c.startswith("/") for c in caminhos)
+    assert all((site / c[1:]).exists() for c in caminhos)
+
+
+def test_css_nao_tem_classe_sem_uso(site, html, html_404):
     css = re.sub(r"/\*.*?\*/|url\([^)]*\)", "", (site / "css" / "pagina.css").read_text(encoding="utf-8"), flags=re.S)
     scripts = "".join(a.read_text(encoding="utf-8") for a in (site / "js").glob("*.js"))
-    sobra = {c for c in re.findall(r"\.([a-z][\w-]*)", css) if c not in Leitor(html).classes and f"'{c}'" not in scripts}
+    sobra = {c for c in re.findall(r"\.([a-z][\w-]*)", css) if c not in Leitor(html + html_404).classes and f"'{c}'" not in scripts}
     assert sobra == set()
 
 

@@ -23,7 +23,10 @@ while IFS= read -r -d '' f; do
     .playwright-cli/*|test-results/*|playwright-report/*|*storage-state*.json|*.trace)
       echo "  [BLOQUEADO] artefato de navegador: $f"; achou=1; continue ;;
   esac
-  if git diff --cached --no-renames -U0 -- ":(literal)$f" | grep -E '^\+' | grep -Ei -e "$padroes" | grep -qv 'allowlist-secret'; then
+  # sem grep -q: ele fecha o cano cedo, e com pipefail um arquivo grande passaria
+  suspeitas=$(git diff --cached --no-color --no-ext-diff --no-textconv --text --no-renames -U0 -- ":(literal)$f" \
+    | { grep -aE '^\+' || true; } | { grep -aEi -e "$padroes" || true; } | { grep -avc 'allowlist-secret' || true; })
+  if [ "$suspeitas" -gt 0 ]; then
     echo "  [BLOQUEADO] possivel segredo em: $f"; achou=1
   fi
 done < <(git diff --cached --name-only -z --no-renames --diff-filter=ACMT)

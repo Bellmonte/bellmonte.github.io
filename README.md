@@ -11,10 +11,11 @@ Precisa só do [uv](https://docs.astral.sh/uv/), que instala o Python e as depen
 uv run gerar.py --servir
 ```
 
-A página abre em `http://127.0.0.1:8000`. Os testes usam o Chromium, que se instala uma vez:
+A página abre em `http://127.0.0.1:8000`. Os testes usam os motores do Chrome, do Firefox e do
+Safari, que se instalam uma vez:
 
 ```
-uv run playwright install chromium
+uv run playwright install chromium firefox webkit
 uv run pytest
 ```
 
@@ -36,6 +37,8 @@ Para acrescentar um item, copie um bloco do mesmo arquivo e troque os valores. I
 ```
 uv run gerar.py --validar
 ```
+
+Se mudar nome, cargo ou foto, redesenhe a prévia do link e o ícone com `uv run imagens.py`.
 
 Se algo estiver errado, a mensagem diz o arquivo, o item e o campo, e a página não é gerada.
 

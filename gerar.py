@@ -99,7 +99,7 @@ def tamanho_da_imagem(nome: str) -> tuple[int, int]:
     raise ConteudoInvalido(f"estatico/img/{nome}: não consegui ler o tamanho, use um JPEG")
 
 
-def montar_html(conteudo: dict) -> str:
+def criar_ambiente() -> Environment:
     ambiente = Environment(
         loader=FileSystemLoader(RAIZ / "modelos"),
         autoescape=True,
@@ -108,19 +108,23 @@ def montar_html(conteudo: dict) -> str:
         lstrip_blocks=True,
     )
     ambiente.filters |= {"texto_rico": texto_rico, "tamanho": tamanho_da_imagem, "traco": traco_do_icone}
-    return ambiente.get_template("pagina.html.j2").render(**organizar(conteudo))
+    return ambiente
+
+
+def montar_html(conteudo: dict, modelo: str = "pagina") -> str:
+    return criar_ambiente().get_template(f"{modelo}.html.j2").render(**organizar(conteudo))
 
 
 def gerar(destino: Path = SITE) -> Path:
     conteudo = ler_conteudo()
     conferir(conteudo)
-    html = montar_html(conteudo)
+    paginas = {"index": montar_html(conteudo), "404": montar_html(conteudo, "404")}
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(RAIZ / "estatico", destino) if (RAIZ / "estatico").exists() else destino.mkdir(parents=True)
-    pagina = destino / "index.html"
-    pagina.write_text(html, encoding="utf-8", newline="\n")
-    return pagina
+    for nome, html in paginas.items():
+        (destino / f"{nome}.html").write_text(html, encoding="utf-8", newline="\n")
+    return destino / "index.html"
 
 
 def servir(porta: int) -> None:

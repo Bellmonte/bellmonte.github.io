@@ -31,6 +31,7 @@ IMAGEM = Campo(obrigatorio=False, pasta="estatico/img")
 
 PAGINA = {
     "nome": Campo(), "cargo": Campo(), "cidade": Campo(), "frase": Campo(), "titulo": Campo(),
+    "endereco": Campo(hosts=frozenset({"bellmonte.github.io"})), "iniciais": Campo(), "previa_temas": Campo(),
     "foto": Campo(pasta="estatico/img"), "foto_alt": Campo(), "resumo_trajetoria": Campo(list),
 }
 FERRAMENTA = {"nome": Campo(), "icone": Campo(pasta="estatico/icones")}

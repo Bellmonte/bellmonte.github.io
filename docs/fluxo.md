@@ -42,4 +42,5 @@ flowchart TD
 | Menos de cinco publicações | aparecem as que houver |
 | Nenhuma publicação | a seção e o item do menu somem |
 | Janela muito baixa | a foto some e a coluna passa a rolar, para nenhum link ficar fora do alcance |
+| Endereço que não existe | aparece a página de erro, com o link para a inicial |
 | Destino externo fora do ar | o erro é do outro site, e o voltar retorna à página |

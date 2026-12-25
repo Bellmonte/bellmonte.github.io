@@ -1,64 +1,7 @@
 """Comportamento da página num navegador de verdade."""
 
-import threading
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-
 import pytest
-from playwright.sync_api import sync_playwright
-
-from gerar import gerar
-
-COMPUTADOR = {"width": 1366, "height": 768}
-CELULAR = {"width": 390, "height": 844}
-
-
-class Silencioso(SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
-
-@pytest.fixture(scope="module")
-def endereco(tmp_path_factory):
-    site = gerar(tmp_path_factory.mktemp("saida") / "site").parent
-    servidor = ThreadingHTTPServer(("127.0.0.1", 0), partial(Silencioso, directory=site))
-    threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{servidor.server_port}/"
-    servidor.shutdown()
-
-
-@pytest.fixture(scope="module")
-def navegador():
-    with sync_playwright() as p:
-        aberto = p.chromium.launch()
-        yield aberto
-        aberto.close()
-
-
-@pytest.fixture
-def abrir(navegador, endereco):
-    """Abre a página e, no fim do teste, confere que nada deu erro nem saiu do site."""
-    contextos, erros, pedidos = [], [], []
-
-    def _abrir(tela=COMPUTADOR, inicio="", destino="", **opcoes):
-        contexto = navegador.new_context(viewport=tela, **({"reduced_motion": "reduce"} | opcoes))
-        contextos.append(contexto)
-        if inicio:
-            contexto.add_init_script(inicio)
-        pagina = contexto.new_page()
-        pagina.on("pageerror", lambda e: erros.append(str(e)))
-        pagina.on("console", lambda m: erros.append(m.text) if m.type == "error" else None)
-        pagina.on("request", lambda r: pedidos.append(r.url))
-        pagina.goto(endereco + destino)
-        return pagina
-
-    yield _abrir
-    cookies = [c for contexto in contextos for c in contexto.cookies()]
-    for contexto in contextos:
-        contexto.close()
-    assert erros == []
-    assert cookies == []
-    assert [p for p in pedidos if not p.startswith(endereco)] == []
+from conftest import CELULAR, COMPUTADOR
 
 
 def tema(pagina):
@@ -141,9 +84,12 @@ def test_setas_vao_ate_o_fim_e_voltam(abrir, tela, movimento):
     pagina = abrir(tela=tela, reduced_motion=movimento)
     for id_ in ("projetos", "publicacoes"):
         voltar, avancar = pagina.locator(f"#{id_} .setas button").all()
+        avancar.scroll_into_view_if_needed()  # o Firefox não anima o que está fora da tela
         assert voltar.is_disabled() and avancar.is_enabled()
         for botao, contrario in ((avancar, voltar), (voltar, avancar)):
             for _ in range(8):
+                if botao.is_disabled():
+                    break
                 botao.evaluate("b => b.click()")
                 pagina.wait_for_timeout(450 if movimento == "no-preference" else 60)
             assert botao.is_disabled() and contrario.is_enabled()
@@ -210,10 +156,15 @@ def test_movimento_reduzido_comeca_parado_e_aceso(abrir):
 # Teclado e página sem script
 
 
-def test_tudo_se_alcanca_e_se_aciona_pelo_teclado(abrir):
+def test_tudo_se_alcanca_e_se_aciona_pelo_teclado(abrir, motor):
     pagina = abrir()
+    # No Safari, por padrão, Tab pula os links. As setas acendem e apagam conforme o Tab rola o
+    # carrossel, então são conferidas à parte, no fim.
+    alvos = "button:not(.setas *)" if motor == "webkit" else "a, button:not(.setas *)"
     esperados = pagina.evaluate(
-        """[...document.querySelectorAll('a, button')].flatMap((e, i) => e.checkVisibility() && !e.disabled ? [i] : [])"""
+        """alvos => [...document.querySelectorAll('a, button')]
+            .flatMap((e, i) => e.matches(alvos) && e.checkVisibility() ? [i] : [])""",
+        alvos,
     )
     alcancados = set()
     for _ in range(90):
@@ -236,6 +187,10 @@ def test_tudo_se_alcanca_e_se_aciona_pelo_teclado(abrir):
     pagina.focus("#tema")
     pagina.keyboard.press("Enter")
     assert tema(pagina) != antes
+    pagina.focus("#publicacoes .setas button:last-child")
+    pagina.keyboard.press("Enter")
+    pagina.wait_for_function("document.getElementById('posts').scrollLeft > 0")
+    pagina.evaluate("document.getElementById('posts').scrollLeft = 0")
     pagina.focus("#posts")
     pagina.keyboard.press("ArrowRight")
     pagina.wait_for_function("document.getElementById('posts').scrollLeft > 0")
