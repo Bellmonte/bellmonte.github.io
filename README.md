@@ -11,9 +11,10 @@ Precisa só do [uv](https://docs.astral.sh/uv/), que instala o Python e as depen
 uv run gerar.py --servir
 ```
 
-A página abre em `http://127.0.0.1:8000`. Para rodar os testes:
+A página abre em `http://127.0.0.1:8000`. Os testes usam o Chromium, que se instala uma vez:
 
 ```
+uv run playwright install chromium
 uv run pytest
 ```
 
