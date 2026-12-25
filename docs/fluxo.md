@@ -19,6 +19,7 @@ flowchart TD
     C -.->|abrir projeto| H[GitHub]
     E -.->|ver certificado| I[Google Drive]
     F -.->|abrir publicação| J[LinkedIn]
+    G -.->|abrir perfil de quem escreveu| J
     A -.->|deixar um feedback| K[Janela do formulário]
     G -.->|deixar um feedback| K
 ```
@@ -33,6 +34,7 @@ flowchart TD
 | Setas do carrossel | avançam um item. No fim, a seta apaga. Arrastar e usar o teclado também funcionam |
 | Link de projeto ou publicação | abre na mesma aba, e o voltar do navegador retorna à página |
 | Ver certificado | abre o arquivo em outra aba, só para leitura |
+| Ícone no cartão de feedback | abre em outra aba o LinkedIn de quem escreveu, se a pessoa informou |
 | Botão de tema | alterna claro e escuro, e a escolha é lembrada |
 | Deixar um feedback | abre a janela sobre a página, que para de rolar enquanto ela está aberta |
 

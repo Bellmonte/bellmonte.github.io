@@ -35,12 +35,12 @@ function doPost(evento) {
   }
 }
 
-/** Só os aprovados, e só o que aparece na página. O LinkedIn nunca sai daqui. */
+/** Só os aprovados, e só o que aparece na página. */
 function doGet() {
   const feedbacks = linhas()
     .filter((l) => l[0] === DECISOES[0] && l[2] && l[3])
     .reverse()
-    .map((l) => ({ nome: String(l[2]), texto: String(l[3]), lugar: String(l[4]), cargo: String(l[5]) }));
+    .map((l) => ({ nome: String(l[2]), texto: String(l[3]), lugar: String(l[4]), cargo: String(l[5]), perfil: String(l[6]) }));
   return responder({ ok: true, feedbacks });
 }
 

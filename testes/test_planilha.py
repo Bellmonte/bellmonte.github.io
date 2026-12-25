@@ -130,14 +130,15 @@ def test_planilha_ocupada_avisa(script):
     assert script() == {"ok": False, "motivo": "ocupado"}
 
 
-def test_so_o_aprovado_sai_e_sem_o_linkedin(script):
+def test_so_o_aprovado_sai(script):
     for n in range(3):
-        script(codigo=codigo(n), nome=f"Pessoa {n}", cargo="Cargo", perfil="linkedin.com/in/segredo")
+        script(codigo=codigo(n), nome=f"Pessoa {n}", cargo="Cargo", perfil=f"linkedin.com/in/pessoa-{n}")
     script.rodar("() => { guardadas[0][0] = 'Sim'; guardadas[1][0] = 'Não'; guardadas[2][0] = 'Sim'; }")
     resposta = script.rodar("doGet()")
     comum = {"texto": "Bom de trabalhar.", "lugar": "Trabalho", "cargo": "Cargo"}
-    assert resposta["feedbacks"] == [{"nome": "Pessoa 2"} | comum, {"nome": "Pessoa 0"} | comum]
-    assert "segredo" not in json.dumps(resposta)
+    esperados = [{"nome": f"Pessoa {n}", "perfil": f"linkedin.com/in/pessoa-{n}"} | comum for n in (2, 0)]
+    assert resposta["feedbacks"] == esperados
+    assert "Pessoa 1" not in json.dumps(resposta) and CODIGO[:8] not in json.dumps(resposta)
     script.rodar("() => { guardadas[2][0] = 'Não'; }")
     assert [f["nome"] for f in script.rodar("doGet().feedbacks")] == ["Pessoa 0"]
 

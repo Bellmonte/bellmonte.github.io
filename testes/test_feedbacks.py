@@ -23,10 +23,10 @@ ENVIO = "https://script.google.com/macros/s/exemplo/exec"
 AXE = Path(axe_playwright_python.__file__).with_name("axe.min.js")
 LONGA = "Pneumoultramicroscopicossilicovulcanoconiotico" * 8
 APROVADOS = [
-    {"nome": "Ana <b>Lima</b>", "texto": "Primeira linha.\nSegunda linha.", "cargo": "Analista, Empresa X", "lugar": "Trabalho"},
-    {"nome": "Beto", "texto": LONGA[:400], "cargo": "", "lugar": ""},
-    {"nome": LONGA[:80], "texto": "😀" * 200, "cargo": LONGA[:120], "lugar": "Trabalho, Faculdade, Cursos"},
-    *[{"nome": f"Pessoa {n}", "texto": "Texto de exemplo.", "cargo": "", "lugar": "Cursos"} for n in range(4)],
+    {"nome": "Ana <b>Lima</b>", "texto": "Primeira linha.\nSegunda linha.", "cargo": "Analista, Empresa X", "lugar": "Trabalho", "perfil": "https://www.linkedin.com/in/ana-lima"},
+    {"nome": "Beto", "texto": LONGA[:400], "cargo": "", "lugar": "", "perfil": ""},
+    {"nome": LONGA[:80], "texto": "😀" * 200, "cargo": LONGA[:120], "lugar": "Trabalho, Faculdade, Cursos", "perfil": "https://www.linkedin.com/in/longa"},
+    *[{"nome": f"Pessoa {n}", "texto": "Texto de exemplo.", "cargo": "", "lugar": "Cursos", "perfil": ""} for n in range(4)],
 ]
 
 
@@ -46,7 +46,7 @@ def test_resposta_no_formato_combinado_passa():
     "corpo",
     [
         b"<html>erro do Google</html>", b"[]", b'{"ok": false}', b'{"ok": true}', b'{"ok": true, "feedbacks": {}}',
-        resposta(["segredo"]), resposta([APROVADOS[1] | {"perfil": "segredo"}]), resposta([{"nome": "segredo"}]),
+        resposta(["segredo"]), resposta([APROVADOS[1] | {"codigo": "segredo"}]), resposta([{"nome": "segredo"}]),
         resposta([APROVADOS[1] | {"nome": " "}]), resposta([APROVADOS[1] | {"texto": "segredo" * 100}]),
         resposta([APROVADOS[1] | {"cargo": 5}]), resposta([APROVADOS[1] | {"nome": "segredo\ud83d"}]),
         resposta([APROVADOS[1] | {"texto": "segredo\u202e"}]),
@@ -132,10 +132,43 @@ def test_limites_da_janela_da_planilha_e_da_leitura_sao_iguais():
     janela = {n: int(m) for n, m in re.findall(r'name="(\w+)"[^>]*? maxlength="(\d+)"', html)}
     planilha = re.search(r"LIMITES = \{(.*?)\}", codigo).group(1)
     assert janela == {n: int(m) for n, m in re.findall(r"(\w+): (\d+)", planilha)}
-    assert {k: v for k, v in feedbacks.LIMITES.items() if k != "lugar"} == {k: v for k, v in janela.items() if k != "perfil"}
+    assert {k: v for k, v in feedbacks.LIMITES.items() if k != "lugar"} == janela
     lugares = re.findall(r'name="lugar" value="([^"]+)"', html)
     assert re.findall(r"'([^']+)'", re.search(r"LUGARES = \[(.*?)\]", codigo).group(1)) == lugares
     assert len(", ".join(lugares)) <= feedbacks.LIMITES["lugar"]
+    assert feedbacks.SEM_SENTIDO in lugares
+
+
+@pytest.mark.parametrize(
+    ("lugar", "no_cartao"),
+    [("Outro lugar", ""), ("Trabalho, Outro lugar", "Trabalho"), ("Trabalho, Cursos", "Trabalho, Cursos"), ("", "")],
+)
+def test_outro_lugar_nao_vai_para_o_cartao(lugar, no_cartao):
+    corpo = json.dumps({"ok": True, "feedbacks": [{"nome": "Ana", "texto": "Texto", "cargo": "", "lugar": lugar, "perfil": ""}]})
+    assert feedbacks.conferir_resposta(corpo.encode())[0]["lugar"] == no_cartao
+
+
+@pytest.mark.parametrize(
+    ("escrito", "nome"),
+    [
+        ("linkedin.com/in/ana-lima", "ana-lima"), (" https://www.linkedin.com/in/ana-lima/ ", "ana-lima"),
+        ("http://br.linkedin.com/in/ana-lima?utm_source=x", "ana-lima"), ("LinkedIn.com/in/Ana/details/", "Ana"),
+        ("https://www.linkedin.com/in/jo%C3%A3o-silva", "jo%C3%A3o-silva"), ("linkedin.com/in/joão-silva", "jo%C3%A3o-silva"),
+        ("", None), ("Ana Lima", None), ("javascript:alert(1)//linkedin.com/in/ana", None), ("linkedin.com", None),
+        ("https://linkedin.com.golpe.com/in/ana", None), ("https://golpe.com/linkedin.com/in/ana", None),
+        ("https://golpe.com@linkedin.com/in/ana", None), ("https://www.linkedin.com/company/empresa", None),
+        ('linkedin.com/in/ana"onclick="x', None), ("ana@exemplo.com", None),
+    ],
+)  # fmt: skip
+def test_so_perfil_do_linkedin_vira_link(escrito, nome):
+    [item] = feedbacks.conferir_resposta(resposta([APROVADOS[1] | {"perfil": escrito}]))
+    assert item["perfil"] == (f"https://www.linkedin.com/in/{nome}" if nome else "")
+
+
+def test_icone_so_aparece_para_quem_informou_o_perfil():
+    html = gerar.montar_html(gerar.ler_conteudo(EXEMPLO), feedbacks=APROVADOS)
+    assert re.findall(r'class="perfil" href="([^"]+)"', html) == [a["perfil"] for a in APROVADOS if a["perfil"]]
+    assert 'aria-label="LinkedIn de Ana &lt;b&gt;Lima&lt;/b&gt;, abre em nova aba"' in html
 
 
 # Janela
@@ -277,10 +310,10 @@ def test_teto_do_dia_tem_aviso_proprio(janela):
 
 
 def test_demora_trava_o_botao_e_desiste_no_prazo(janela):
-    # o prazo de 45 s vira 1 s, e o Google nunca responde
+    # o prazo de 45 s vira 4 s, com folga para máquina ocupada, e o Google nunca responde
     rapido = """
         const prazo = AbortSignal.timeout.bind(AbortSignal);
-        AbortSignal.timeout = (ms) => { window.prazo = ms; return prazo(1000); };
+        AbortSignal.timeout = (ms) => { window.prazo = ms; return prazo(4000); };
         window.fetch = (url, { signal }) => new Promise((_, falhar) => {
             window.pedidos = (window.pedidos ?? 0) + 1;
             signal.addEventListener('abort', () => falhar(signal.reason));

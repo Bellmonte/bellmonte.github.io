@@ -14,7 +14,7 @@ página e devolve só o que foi aprovado. Tem acesso àquela planilha e a mais n
 | `aceite` | precisa ser `true` |
 | `lugar` | lista, só com as opções da janela |
 | `cargo` | até 120 |
-| `perfil` | até 200, fica só na planilha |
+| `perfil` | até 200. Vira o ícone do LinkedIn no cartão, se for um endereço `linkedin.com/in/` |
 | `codigo` | único por resposta. Repetido, não grava outra linha |
 | `isca` | vazio. Preenchido, é robô |
 
@@ -23,12 +23,12 @@ A resposta é `{"ok": true}` ou `{"ok": false, "motivo": "..."}`, com `invalido`
 responde `falha`, até alguém apagar as antigas.
 
 **Leitura, `GET`.** Devolve `{"ok": true, "feedbacks": [...]}`, do mais novo para o mais antigo, com `nome`,
-`texto`, `lugar` e `cargo`. O endereço é público, e por isso só sai dele o que foi aprovado.
+`texto`, `lugar`, `cargo` e `perfil`. O endereço é público, e por isso só sai dele o que foi aprovado.
 
 ## Aprovar e retirar
 
 Qualquer pessoa pode preencher a janela com o nome de outra. Antes de aprovar, confirme com quem assina, por
-um canal que você já usa com essa pessoa.
+um canal que você já usa com essa pessoa. Abra também o LinkedIn informado, que vira link na página.
 
 Na coluna **Aprovado**, escolha **Sim** ou **Não**. Em branco, ainda não foi avaliado, e só o **Sim** vai
 para a página. Ele entra na atualização diária, perto das 7h, ou na hora: no GitHub, em **Actions**, abra

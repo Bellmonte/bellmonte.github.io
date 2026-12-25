@@ -7,10 +7,13 @@ import http.client
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 
-LIMITES = {"nome": 80, "texto": 400, "lugar": 200, "cargo": 120}
+LIMITES = {"nome": 80, "texto": 400, "lugar": 200, "cargo": 120, "perfil": 200}
+SEM_SENTIDO = "Outro lugar"  # opção da janela que, no cartão, não diz nada a quem lê
 TENTATIVAS = 3
+PERFIL = re.compile(r"(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([\w%-]{3,150})(?:[/?#].*)?", re.IGNORECASE)
 # meio emoji, caractere de controle e o que inverte a ordem do texto na tela
 PROIBIDOS = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 
@@ -55,4 +58,16 @@ def conferir_resposta(corpo: bytes) -> list[dict]:
             raise FeedbackIndisponivel(f"feedback {posicao}: caractere que não pode ir para a página")
         if not item["nome"].strip() or not item["texto"].strip():
             raise FeedbackIndisponivel(f"feedback {posicao}: sem nome ou sem texto")
-    return feedbacks
+    return [item | {"lugar": sem_outro_lugar(item["lugar"]), "perfil": link_do_perfil(item["perfil"])} for item in feedbacks]
+
+
+def sem_outro_lugar(lugar: str) -> str:
+    return ", ".join(parte for parte in lugar.split(", ") if parte != SEM_SENTIDO)
+
+
+def link_do_perfil(perfil: str) -> str:
+    """O endereço é refeito a partir do nome do perfil. O que não é perfil do LinkedIn fica sem link."""
+    achado = PERFIL.fullmatch(perfil.strip())
+    if not achado:
+        return ""
+    return f"https://www.linkedin.com/in/{urllib.parse.quote(urllib.parse.unquote(achado[1]), safe='')}"

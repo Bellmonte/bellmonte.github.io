@@ -148,7 +148,7 @@ def test_pagina_de_erro_funciona_em_qualquer_endereco(site, html_404):
 
 def test_css_nao_tem_classe_sem_uso(site, html_404):
     # o exemplo e um feedback completo usam todas as opções
-    feedback = {"nome": "Ana", "texto": "Texto", "cargo": "Cargo", "lugar": "Trabalho"}
+    feedback = {"nome": "Ana", "texto": "Texto", "cargo": "Cargo", "lugar": "Trabalho", "perfil": "https://www.linkedin.com/in/ana"}
     usadas = Leitor(montar_html(ler_conteudo(EXEMPLO), feedbacks=[feedback]) + html_404).classes
     css = re.sub(r"/\*.*?\*/|url\([^)]*\)", "", (site / "css" / "pagina.css").read_text(encoding="utf-8"), flags=re.S)
     scripts = "".join(a.read_text(encoding="utf-8") for a in (site / "js").glob("*.js"))
