@@ -7,6 +7,7 @@
 
 const ABA = 'Feedbacks';
 const COLUNAS = ['Aprovado', 'Data', 'Nome', 'Feedback', 'De onde', 'Cargo e empresa', 'LinkedIn', 'Código'];
+const DECISOES = ['Sim', 'Não']; // em branco, ainda não foi avaliado
 const LIMITES = { nome: 80, texto: 400, cargo: 120, perfil: 200 };
 const LUGARES = ['Trabalho', 'Faculdade', 'Cursos', 'Área de dados e IA', 'LinkedIn', 'Amizade', 'Outro lugar'];
 const POR_DIA = 40;
@@ -37,7 +38,7 @@ function doPost(evento) {
 /** Só os aprovados, e só o que aparece na página. O LinkedIn nunca sai daqui. */
 function doGet() {
   const feedbacks = linhas()
-    .filter((l) => l[0] === true && l[2] && l[3])
+    .filter((l) => l[0] === DECISOES[0] && l[2] && l[3])
     .reverse()
     .map((l) => ({ nome: String(l[2]), texto: String(l[3]), lugar: String(l[4]), cargo: String(l[5]) }));
   return responder({ ok: true, feedbacks });
@@ -68,10 +69,11 @@ function receber(corpo) {
     const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA);
     const linha = aba.getLastRow() + 1;
     aba.getRange(linha, 1, 1, COLUNAS.length).setValues([[
-      false, new Date(), comoTexto(dados.nome), comoTexto(dados.texto), comoTexto(dados.lugar),
+      '', new Date(), comoTexto(dados.nome), comoTexto(dados.texto), comoTexto(dados.lugar),
       comoTexto(dados.cargo), comoTexto(dados.perfil), comoTexto(dados.codigo),
     ]]);
-    aba.getRange(linha, 1).insertCheckboxes();
+    const menu = SpreadsheetApp.newDataValidation().requireValueInList(DECISOES, true).setAllowInvalid(false).build();
+    aba.getRange(linha, 1).setDataValidation(menu);
     SpreadsheetApp.flush();
     return { ok: true };
   } finally {

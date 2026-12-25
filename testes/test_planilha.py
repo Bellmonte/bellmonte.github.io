@@ -8,6 +8,7 @@ from gerar import RAIZ
 
 PLANILHA_DE_MENTIRA = """
 const guardadas = [];   // sem o cabeçalho
+const menus = [];
 const valor = (v) => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v);
 const aba = {
     getLastRow: () => guardadas.length + 1,
@@ -17,12 +18,19 @@ const aba = {
             if (l.some((v) => typeof v === 'string' && v.startsWith('='))) throw new Error('virou fórmula');
             guardadas[linha - 2] = l.map(valor);
         },
-        insertCheckboxes: () => {},
+        setDataValidation: (menu) => { menus[linha - 2] = menu; },
     }),
 };
 let trancada = false;
 let relogio = new Date('2026-12-26T15:00:00Z');
-const SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: () => aba }), flush: () => {} };
+const regra = (menu = {}) => ({
+    requireValueInList: (opcoes, seta) => regra({ ...menu, opcoes, seta }),
+    setAllowInvalid: (livre) => regra({ ...menu, livre }),
+    build: () => menu,
+});
+const SpreadsheetApp = {
+    getActiveSpreadsheet: () => ({ getSheetByName: () => aba }), flush: () => {}, newDataValidation: () => regra(),
+};
 const LockService = { getScriptLock: () => ({ tryLock: () => !trancada, releaseLock: () => {} }) };
 const Utilities = {
     formatDate: (data, fuso) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso, dateStyle: 'short' }).format(data),
@@ -58,7 +66,8 @@ def codigo(numero):
 def test_envio_valido_grava_uma_linha_sem_aprovar(script):
     assert script(cargo=" Analista ", perfil="linkedin.com/in/ana", lugar=["Cursos", "Trabalho"]) == {"ok": True}
     [linha] = script.rodar("guardadas.map((l) => [l[0], l[1] instanceof Date, ...l.slice(2)])")
-    esperada = [False, True, "Ana", "Bom de trabalhar.", "Trabalho, Cursos", "Analista", "linkedin.com/in/ana", CODIGO]
+    assert script.rodar("menus") == [{"opcoes": ["Sim", "Não"], "seta": True, "livre": False}]
+    esperada = ["", True, "Ana", "Bom de trabalhar.", "Trabalho, Cursos", "Analista", "linkedin.com/in/ana", CODIGO]
     assert linha == esperada
     assert script.rodar("doGet()") == {"ok": True, "feedbacks": []}
 
@@ -124,12 +133,12 @@ def test_planilha_ocupada_avisa(script):
 def test_so_o_aprovado_sai_e_sem_o_linkedin(script):
     for n in range(3):
         script(codigo=codigo(n), nome=f"Pessoa {n}", cargo="Cargo", perfil="linkedin.com/in/segredo")
-    script.rodar("() => { guardadas[0][0] = true; guardadas[2][0] = true; }")
+    script.rodar("() => { guardadas[0][0] = 'Sim'; guardadas[1][0] = 'Não'; guardadas[2][0] = 'Sim'; }")
     resposta = script.rodar("doGet()")
     comum = {"texto": "Bom de trabalhar.", "lugar": "Trabalho", "cargo": "Cargo"}
     assert resposta["feedbacks"] == [{"nome": "Pessoa 2"} | comum, {"nome": "Pessoa 0"} | comum]
     assert "segredo" not in json.dumps(resposta)
-    script.rodar("() => { guardadas[2][0] = false; }")
+    script.rodar("() => { guardadas[2][0] = 'Não'; }")
     assert [f["nome"] for f in script.rodar("doGet().feedbacks")] == ["Pessoa 0"]
 
 

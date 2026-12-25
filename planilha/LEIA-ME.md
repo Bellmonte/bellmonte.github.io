@@ -30,10 +30,11 @@ responde `falha`, até alguém apagar as antigas.
 Qualquer pessoa pode preencher a janela com o nome de outra. Antes de aprovar, confirme com quem assina, por
 um canal que você já usa com essa pessoa.
 
-Marque a caixa da coluna **Aprovado**. O feedback entra na atualização diária, perto das 7h, ou na hora:
-no GitHub, em **Actions**, abra **Atualizar feedbacks** e clique em **Run workflow**.
+Na coluna **Aprovado**, escolha **Sim** ou **Não**. Em branco, ainda não foi avaliado, e só o **Sim** vai
+para a página. Ele entra na atualização diária, perto das 7h, ou na hora: no GitHub, em **Actions**, abra
+**Atualizar feedbacks** e clique em **Run workflow**.
 
-Para retirar, desmarque a caixa, rode a atualização e confira se ela terminou em verde. Se a planilha
+Para retirar, troque para **Não**, rode a atualização e confira se ela terminou em verde. Se a planilha
 estiver fora do ar, marque **Publicar sem nenhum feedback** antes de rodar, o que tira todos.
 
 Se a pessoa pedir para apagar, exclua a linha e rode a atualização do mesmo jeito. O histórico de versões do
