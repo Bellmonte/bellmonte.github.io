@@ -139,28 +139,45 @@ def test_setas_somem_quando_tudo_cabe(abrir):
 # Fluxo do sistema assistido
 
 CAMINHOS = {"completo": 11, "volta": 15, "direto": 3}
-ACELERAR = """
-    // cada quadro da página vale 60 ms, para o caminho inteiro caber em poucos segundos
-    const real = requestAnimationFrame.bind(window);
+QUADROS_NA_MAO = """
+    // o teste desenha cada quadro, de 60 ms, e assim não depende da velocidade da máquina
+    let fila = [];
     let relogio = 0;
-    window.requestAnimationFrame = (f) => real(() => { relogio += 60; f(relogio); });
+    window.requestAnimationFrame = (f) => fila.push(f);
+    window.desenharQuadro = () => {
+        const vez = fila;
+        fila = [];
+        relogio += 60;
+        vez.forEach((f) => f(relogio));
+    };
 """
 
 
 @pytest.mark.parametrize("tela", [COMPUTADOR, CELULAR], ids=["computador", "celular"])
 @pytest.mark.parametrize("caminho", CAMINHOS)
 def test_caminho_do_fluxo_chega_ao_fim(abrir, tela, caminho):
-    pagina = abrir(tela=tela, inicio=ACELERAR, reduced_motion="no-preference")
+    pagina = abrir(tela=tela, inicio=QUADROS_NA_MAO, reduced_motion="no-preference")
     pagina.locator("#fluxo").scroll_into_view_if_needed()
     pagina.click(f"[data-m={caminho}]")
     assert pagina.get_attribute(f"[data-m={caminho}]", "aria-pressed") == "true"
-    pagina.wait_for_function(
+    # a animação começa quando o navegador avisa que o fluxo está na tela
+    pagina.wait_for_function("() => { desenharQuadro(); return document.querySelector('.fluxo .on'); }", polling=50)
+    passos = pagina.evaluate(
         """() => {
             const desenho = [...document.querySelectorAll('.fluxo')].find((s) => s.clientWidth);
-            return desenho.querySelector('[data-n=pub].on') && desenho.querySelectorAll('.tq.on').length === 16;
-        }""",
-        timeout=20_000,
+            const passos = [];
+            for (let quadro = 0; quadro < 1000; quadro++) {
+                const passo = desenho.querySelector('[data-n].on')?.dataset.n;
+                const cheios = desenho.querySelectorAll('.tq.on').length;
+                if (passo && passos.at(-1)?.[1] !== cheios) passos.push([passo, cheios]);
+                if (passo === 'pub') return passos;
+                desenharQuadro();
+            }
+            return passos;
+        }"""
     )
+    assert passos[-1] == ["pub", 16]
+    assert len(passos) == CAMINHOS[caminho]
     fora = pagina.locator("#fluxo .fora").count()
     assert (fora == 0) == (caminho == "completo")
 
