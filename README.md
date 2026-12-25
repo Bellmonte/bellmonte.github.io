@@ -46,9 +46,17 @@ Se algo estiver errado, a mensagem diz o arquivo, o item e o campo, e a página 
 
 ```
 git config core.hooksPath .githooks
+git config portfolio.termos <caminho da lista>
 ```
 
-Isso liga a trava que barra segredo e arquivo sensível.
+A primeira linha liga as travas. No commit, elas barram segredo e arquivo sensível. No envio, barram os
+termos de uma lista que fica fora do repositório, com uma expressão regular por linha. Sem a lista, nada é
+enviado.
+
+## Publicação
+
+Cada envio para `main` roda os testes no GitHub. Se passarem e o repositório for público, a página vai ao
+ar. Se algo falhar, a versão anterior continua publicada.
 
 ## Licença
 

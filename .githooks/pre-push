@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Trava de envio: procura termo proibido em tudo que vai para o GitHub, com o historico inteiro.
+# Olha conteudo e nome de arquivo, mensagem, autor e tag. Mostra onde esta, e nao o texto achado.
+#
+# A lista fica fora do repositorio, uma expressao regular por linha. Ligar com:
+#   git config portfolio.termos <caminho da lista>
+# Sem a lista, ou com expressao invalida, nada e enviado.
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+parar() { echo "Envio bloqueado por .githooks/pre-push. $1"; exit 1; }
+
+lista=$(git config --type=path portfolio.termos) || parar "Falta configurar portfolio.termos."
+[ -r "$lista" ] || parar "A lista de termos nao foi encontrada."
+termos=$(tr -d '\r' < "$lista" | sed -E '/^[[:space:]]*(#|$)/d; s/.*/(?:&)/' | paste -sd '|' -)
+[ -n "$termos" ] || parar "A lista de termos esta vazia."
+texto=$(mktemp) || parar "Nao foi possivel criar o arquivo temporario."
+trap 'rm -f "$texto"' EXIT
+
+achou=0
+# conferir <resultado do grep> <onde> <achados>: 0 achou, 1 nao achou, o resto e erro e bloqueia
+conferir() {
+  case "$1" in
+    0) achou=1; sort -u <<< "$3" | sed "s/^/  [BLOQUEADO] $2: /" ;;
+    1) ;;
+    *) parar "A busca falhou. Confira as expressoes da lista." ;;
+  esac
+}
+
+while read -r _ objeto _ _; do
+  [[ "$objeto" =~ ^0+$ ]] && continue  # apagar um ramo nao envia conteudo
+  commits=$(git rev-list "$objeto") || parar "Nao foi possivel ler os commits."
+
+  for commit in $commits; do
+    achados=$(git grep --no-color --text -niP -e "$termos" "$commit" | cut -d: -f2,3)
+    conferir "$?" "conteudo" "$achados"
+  done
+
+  git log --no-color -z --format='%h %an %ae %cn %ce %B' "$objeto" > "$texto" || parar "Nao foi possivel ler as mensagens."
+  achados=$(grep -zaiP -e "$termos" "$texto" | tr '\n\0' ' \n' | cut -d' ' -f1)
+  conferir "$?" "mensagem ou autor do commit" "$achados"
+
+  git -c core.quotePath=false log --no-color -m --name-only --format= "$objeto" > "$texto" || parar "Nao foi possivel ler os nomes."
+  achados=$(grep -aiP -e "$termos" "$texto")
+  conferir "$?" "nome de arquivo" "$achados"
+
+  if [ "$(git cat-file -t "$objeto")" = tag ]; then
+    git cat-file tag "$objeto" > "$texto" || parar "Nao foi possivel ler a tag."
+    grep -qaiP -e "$termos" "$texto"
+    conferir "$?" "texto da tag" "$objeto"
+  fi
+done
+
+[ "$achou" -eq 0 ] || parar "Tire o termo, inclusive do historico, e tente de novo."
