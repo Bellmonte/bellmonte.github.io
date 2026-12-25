@@ -13,7 +13,7 @@ import urllib.request
 LIMITES = {"nome": 80, "texto": 400, "lugar": 200, "cargo": 120, "perfil": 200}
 SEM_SENTIDO = "Outro lugar"  # opção da janela que, no cartão, não diz nada a quem lê
 TENTATIVAS = 3
-PERFIL = re.compile(r"(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([\w%-]{3,150})(?:[/?#].*)?", re.IGNORECASE)
+PERFIL = re.compile(r"(?:https?://)?(?:[a-z]{1,3}\.)?linkedin\.com/in/([\w%-]{3,150})(?:[/?#].*)?", re.IGNORECASE)
 # meio emoji, caractere de controle e o que inverte a ordem do texto na tela
 PROIBIDOS = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 

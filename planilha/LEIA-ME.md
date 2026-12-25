@@ -28,7 +28,8 @@ responde `falha`, até alguém apagar as antigas.
 ## Aprovar e retirar
 
 Qualquer pessoa pode preencher a janela com o nome de outra. Antes de aprovar, confirme com quem assina, por
-um canal que você já usa com essa pessoa. Abra também o LinkedIn informado, que vira link na página.
+um canal que você já usa com essa pessoa. O LinkedIn informado vira link na
+página: confira se começa com `linkedin.com/in/` antes de abrir, e se é mesmo de quem assina.
 
 Na coluna **Aprovado**, escolha **Sim** ou **Não**. Em branco, ainda não foi avaliado, e só o **Sim** vai
 para a página. Ele entra na atualização diária, perto das 7h, ou na hora: no GitHub, em **Actions**, abra

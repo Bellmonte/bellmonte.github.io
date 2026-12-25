@@ -10,6 +10,7 @@ const COLUNAS = ['Aprovado', 'Data', 'Nome', 'Feedback', 'De onde', 'Cargo e emp
 const DECISOES = ['Sim', 'Não']; // em branco, ainda não foi avaliado
 const LIMITES = { nome: 80, texto: 400, cargo: 120, perfil: 200 };
 const LUGARES = ['Trabalho', 'Faculdade', 'Cursos', 'Área de dados e IA', 'LinkedIn', 'Amizade', 'Outro lugar'];
+const PERFIL = /^(?:https?:\/\/)?(?:[a-z]{1,3}\.)?linkedin\.com\/in\/([\p{L}\p{N}_%-]{3,150})(?:[/?#].*)?$/iu;
 const POR_DIA = 40;
 const NO_TOTAL = 2000;
 const TAMANHO_DO_ENVIO = 8000;
@@ -40,8 +41,20 @@ function doGet() {
   const feedbacks = linhas()
     .filter((l) => l[0] === DECISOES[0] && l[2] && l[3])
     .reverse()
-    .map((l) => ({ nome: String(l[2]), texto: String(l[3]), lugar: String(l[4]), cargo: String(l[5]), perfil: String(l[6]) }));
+    .map((l) => ({
+      nome: String(l[2]),
+      texto: String(l[3]),
+      lugar: String(l[4]).split(', ').filter((parte) => parte !== 'Outro lugar').join(', '),
+      cargo: String(l[5]),
+      perfil: perfilDoLinkedin(String(l[6])),
+    }));
   return responder({ ok: true, feedbacks });
+}
+
+/** Quem escreve outra coisa no campo, como um telefone, não pode ter isso exposto no endereço público. */
+function perfilDoLinkedin(escrito) {
+  const achado = escrito.trim().match(PERFIL);
+  return achado ? `linkedin.com/in/${achado[1]}` : '';
 }
 
 function receber(corpo) {

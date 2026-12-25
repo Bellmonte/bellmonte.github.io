@@ -148,18 +148,18 @@ def test_outro_lugar_nao_vai_para_o_cartao(lugar, no_cartao):
     assert feedbacks.conferir_resposta(corpo.encode())[0]["lugar"] == no_cartao
 
 
-@pytest.mark.parametrize(
-    ("escrito", "nome"),
-    [
-        ("linkedin.com/in/ana-lima", "ana-lima"), (" https://www.linkedin.com/in/ana-lima/ ", "ana-lima"),
-        ("http://br.linkedin.com/in/ana-lima?utm_source=x", "ana-lima"), ("LinkedIn.com/in/Ana/details/", "Ana"),
-        ("https://www.linkedin.com/in/jo%C3%A3o-silva", "jo%C3%A3o-silva"), ("linkedin.com/in/joão-silva", "jo%C3%A3o-silva"),
-        ("", None), ("Ana Lima", None), ("javascript:alert(1)//linkedin.com/in/ana", None), ("linkedin.com", None),
-        ("https://linkedin.com.golpe.com/in/ana", None), ("https://golpe.com/linkedin.com/in/ana", None),
-        ("https://golpe.com@linkedin.com/in/ana", None), ("https://www.linkedin.com/company/empresa", None),
-        ('linkedin.com/in/ana"onclick="x', None), ("ana@exemplo.com", None),
-    ],
-)  # fmt: skip
+PERFIS = [
+    ("linkedin.com/in/ana-lima", "ana-lima"), ("https://m.linkedin.com/in/ana-lima", "ana-lima"), (" https://www.linkedin.com/in/ana-lima/ ", "ana-lima"),
+    ("http://br.linkedin.com/in/ana-lima?utm_source=x", "ana-lima"), ("LinkedIn.com/in/Ana/details/", "Ana"),
+    ("https://www.linkedin.com/in/jo%C3%A3o-silva", "jo%C3%A3o-silva"), ("linkedin.com/in/joão-silva", "jo%C3%A3o-silva"),
+    ("", None), ("Ana Lima", None), ("javascript:alert(1)//linkedin.com/in/ana", None), ("linkedin.com", None),
+    ("https://linkedin.com.golpe.com/in/ana", None), ("https://golpe.com/linkedin.com/in/ana", None),
+    ("https://golpe.com@linkedin.com/in/ana", None), ("https://www.linkedin.com/company/empresa", None),
+    ('linkedin.com/in/ana"onclick="x', None), ("ana@exemplo.com", None), ("51 90000-0000", None),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("escrito", "nome"), PERFIS)
 def test_so_perfil_do_linkedin_vira_link(escrito, nome):
     [item] = feedbacks.conferir_resposta(resposta([APROVADOS[1] | {"perfil": escrito}]))
     assert item["perfil"] == (f"https://www.linkedin.com/in/{nome}" if nome else "")

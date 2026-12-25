@@ -3,7 +3,9 @@
 import json
 
 import pytest
+from test_feedbacks import PERFIS
 
+from feedbacks import link_do_perfil
 from gerar import RAIZ
 
 PLANILHA_DE_MENTIRA = """
@@ -141,6 +143,19 @@ def test_so_o_aprovado_sai(script):
     assert "Pessoa 1" not in json.dumps(resposta) and CODIGO[:8] not in json.dumps(resposta)
     script.rodar("() => { guardadas[2][0] = 'Não'; }")
     assert [f["nome"] for f in script.rodar("doGet().feedbacks")] == ["Pessoa 0"]
+
+
+def test_endereco_publico_so_mostra_perfil_do_linkedin(script):
+    for n, (escrito, _) in enumerate(PERFIS):
+        script(codigo=codigo(n + 1), nome=f"Pessoa {n}", perfil=escrito, lugar=["Trabalho", "Outro lugar"])
+    script.rodar("guardadas.forEach((l) => { l[0] = 'Sim'; })")
+    lidos = script.rodar("doGet()")["feedbacks"][::-1]
+    assert len(lidos) == len(PERFIS) and {f["lugar"] for f in lidos} == {"Trabalho"}
+    assert [bool(f["perfil"]) for f in lidos] == [bool(nome) for _, nome in PERFIS]
+    assert "90000" not in json.dumps(lidos) and "exemplo.com" not in json.dumps(lidos)
+    # a página chega ao mesmo endereço partindo do que o script devolve
+    esperados = [f"https://www.linkedin.com/in/{nome}" if nome else "" for _, nome in PERFIS]
+    assert [link_do_perfil(f["perfil"]) for f in lidos] == esperados
 
 
 def test_erro_do_google_vira_falha_sem_detalhe(script):
