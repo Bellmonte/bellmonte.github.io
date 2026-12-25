@@ -8,8 +8,8 @@ def tema(pagina):
     return pagina.evaluate("document.documentElement.dataset.tema")
 
 
-def atual(pagina):
-    return pagina.evaluate("document.querySelector('.menu [aria-current]')?.textContent")
+def esperar_no_menu(pagina, nome):
+    pagina.wait_for_function("nome => document.querySelector('.menu [aria-current]')?.textContent === nome", arg=nome)
 
 
 # Tema
@@ -50,29 +50,29 @@ def test_menu_marca_cada_secao_ate_a_ultima(abrir):
     assert nomes == ["Projetos", "Trajetória", "Formação", "Publicações"]
     for nome in nomes:
         pagina.click(f".menu a:text-is('{nome}')")
-        pagina.wait_for_timeout(100)
-        assert atual(pagina) == nome
+        esperar_no_menu(pagina, nome)
     pagina.evaluate("scrollTo(0, 0)")
     pagina.wait_for_timeout(300)
     pagina.mouse.move(900, 400)
     for _ in range(12):
         pagina.mouse.wheel(0, 900)
         pagina.wait_for_timeout(30)
-    pagina.wait_for_function("document.querySelector('.menu [aria-current]')?.textContent === 'Publicações'")
+    esperar_no_menu(pagina, "Publicações")
 
 
 def test_link_direto_abre_na_secao(abrir):
     pagina = abrir(destino="#formacao")
-    pagina.wait_for_function("document.querySelector('.menu [aria-current]')?.textContent === 'Formação'")
+    esperar_no_menu(pagina, "Formação")
     assert pagina.locator("#formacao h2").bounding_box()["y"] < 300
 
 
 def test_frente_do_bloco_de_codigo_leva_a_prova(abrir):
     pagina = abrir()
     pagina.click(".codigo a:text-is('bi_e_analise')")
-    pagina.wait_for_timeout(200)
-    caixa = pagina.locator("#power-bi").bounding_box()
-    assert 0 <= caixa["y"] < COMPUTADOR["height"]
+    pagina.wait_for_function(
+        "(() => { const { top } = document.getElementById('power-bi').getBoundingClientRect();"
+        " return top >= 0 && top < innerHeight; })()"
+    )
 
 
 # Carrosséis
