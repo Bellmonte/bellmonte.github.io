@@ -27,6 +27,8 @@ function ligarCarrossel(carrossel) {
   const setas = carrossel.querySelector('.setas');
   const [voltar, avancar] = setas.querySelectorAll('button');
   const FOLGA = 8;
+  let destino = null; // para onde as setas estão levando, enquanto o trilho ainda anda
+  let parada = 0;
 
   const atualizar = () => {
     const fim = trilho.scrollWidth - trilho.clientWidth;
@@ -38,12 +40,28 @@ function ligarCarrossel(carrossel) {
     const botao = evento.target.closest('button');
     const [primeiro, segundo] = trilho.children;
     if (!botao || !segundo) return;
-    trilho.scrollBy({
-      left: Number(botao.dataset.ir) * (segundo.offsetLeft - primeiro.offsetLeft),
-      behavior: movimentoReduzido.matches ? 'auto' : 'smooth',
-    });
+    const passo = segundo.offsetLeft - primeiro.offsetLeft;
+    const posicao = (destino ?? trilho.scrollLeft) / passo;
+    // no fim, a posição pode ficar entre dois itens, e voltar para no anterior
+    const item = botao.dataset.ir === '1' ? Math.floor(posicao + 0.1) + 1 : Math.ceil(posicao - 0.1) - 1;
+    destino = Math.min(Math.max(item * passo, 0), trilho.scrollWidth - trilho.clientWidth);
+    trilho.scrollTo({ left: destino, behavior: movimentoReduzido.matches ? 'auto' : 'smooth' });
   });
-  trilho.addEventListener('scroll', atualizar, { passive: true });
+  trilho.addEventListener('scroll', () => {
+    atualizar();
+    clearTimeout(parada);
+    parada = setTimeout(() => { destino = null; }, 150);
+  }, { passive: true });
+
+  // Link para um item do trilho: ele já fica no começo antes de a página descer, para não chegar cortado.
+  const mostrar = (id) => {
+    const item = [...trilho.children].find((e) => e.id && e.id === id);
+    if (item) trilho.scrollTo({ left: item.offsetLeft - trilho.children[0].offsetLeft, behavior: 'instant' });
+  };
+  document.addEventListener('click', (evento) => {
+    mostrar(evento.target.closest?.('a[href^="#"]')?.hash.slice(1));
+  });
+  mostrar(location.hash.slice(1));
   addEventListener('resize', atualizar);
   atualizar();
 }

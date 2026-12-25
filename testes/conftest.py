@@ -5,8 +5,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from playwright.sync_api import sync_playwright
 
-from gerar import gerar
+from gerar import RAIZ, gerar
 
+EXEMPLO = RAIZ / "testes" / "exemplo"
 COMPUTADOR = {"width": 1366, "height": 768}
 CELULAR = {"width": 390, "height": 844}
 

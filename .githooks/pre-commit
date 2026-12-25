@@ -3,20 +3,21 @@
 # Roda no Git Bash do Windows sem instalar nada. Ligar com: git config core.hooksPath .githooks
 #
 # Palavra-chave (secret, token, senha...) so bloqueia quando recebe um literal entre aspas.
-# Chave privada, chave da AWS e token do GitHub bloqueiam sempre.
+# Chave privada e chave de AWS, GitHub, Google e Anthropic bloqueiam sempre.
+# Linha no estilo de .env, NOME_TOKEN=valor, tambem bloqueia.
 # Linha com o marcador allowlist-secret passa. Use so em exemplo.
 set -euo pipefail
 shopt -s nocasematch
 
 q="[\"']"
 kw="(password|passwd|senha|secret|client_secret|token|access_token|api[_-]?key)"
-fortes="-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20}"
-padroes="(${fortes}|${kw}${q}?[[:space:]]*[:=][[:space:]]*${q}[A-Za-z0-9]|Password=[A-Za-z0-9])"
+fortes="-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20}|sk-ant-[A-Za-z0-9_-]{20}|AIza[A-Za-z0-9_-]{35}|eyJ[A-Za-z0-9_-]{10,}\.eyJ"
+padroes="(${fortes}|${kw}${q}?[[:space:]]*[:=][[:space:]]*${q}[A-Za-z0-9]|Password=[A-Za-z0-9]|^\+[[:space:]]*(export )?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|SENHA|API_?KEY)[A-Z0-9_]*=[A-Za-z0-9])"
 
 achou=0
 while IFS= read -r -d '' f; do
   case "$f" in
-    .env|.env.*|*/.env|*/.env.*|*.env|*.pem|*.key|*.pfx|*.p12|*credentials*.json|*.csv|*.xls|*.xlsx|*.pbix|*.dump)
+    .env|.env.*|*/.env|*/.env.*|*.env|*.pem|*.key|*.pfx|*.p12|*credentials*.json|*.csv|*.xls|*.xlsx|*.pbix|*.dump|*.pdf|*.docx|*.zip)
       echo "  [BLOQUEADO] tipo de arquivo sensivel: $f"; achou=1; continue ;;
     local/*|*/local/*|.claude/*|*/.claude/*)
       echo "  [BLOQUEADO] area local: $f"; achou=1; continue ;;

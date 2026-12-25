@@ -1,0 +1,23 @@
+# Conteúdo inventado, usado só nos testes das regras. O da página fica em conteudo/.
+
+[[formacao]]
+id = "curso-destaque"
+curso = "Curso em destaque"
+instituicao = "Instituição A"
+estado = "concluida"
+ano = 2022
+destaque = true
+certificado = "https://drive.google.com/file/d/exemplo/view"
+
+[[formacao]]
+id = "curso-atual"
+curso = "Curso em andamento"
+instituicao = "Instituição B"
+estado = "em curso"
+
+[[formacao]]
+id = "curso-antigo"
+curso = "Curso concluído"
+instituicao = "Instituição C"
+estado = "concluida"
+ano = 2019

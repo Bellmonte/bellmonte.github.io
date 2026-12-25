@@ -35,25 +35,28 @@
   --memoria: #a9bbd3;
 }
 
-/* O escuro aparece duas vezes: pela escolha da pessoa e, sem escolha, pelo sistema dela. */
-:root[data-tema="escuro"] {
-  color-scheme: dark;
-  --fundo: #0a1320;
-  --papel: #111e30;
-  --tinta: #eef3f9;
-  --texto: #a3b3c7;
-  --linha: #22334a;
-  --acento: #6db3ff;
-  --acento-fundo: #15304f;
-  --painel: #101d30;
-  --codigo-fundo: #0d1828;
-  --codigo-chave: #ff9a85;
-  --codigo-nome: #6db3ff;
-  --codigo-texto: #5fd6a2;
-  --codigo-funcao: #ffbf5e;
-  --codigo-comentario: #8fa1b8;
+/* O escuro aparece duas vezes: pela escolha da pessoa e, sem escolha, pelo sistema dela.
+   Só na tela: no papel, a página sai sempre clara. */
+@media screen {
+  :root[data-tema="escuro"] {
+    color-scheme: dark;
+    --fundo: #0a1320;
+    --papel: #111e30;
+    --tinta: #eef3f9;
+    --texto: #a3b3c7;
+    --linha: #22334a;
+    --acento: #6db3ff;
+    --acento-fundo: #15304f;
+    --painel: #101d30;
+    --codigo-fundo: #0d1828;
+    --codigo-chave: #ff9a85;
+    --codigo-nome: #6db3ff;
+    --codigo-texto: #5fd6a2;
+    --codigo-funcao: #ffbf5e;
+    --codigo-comentario: #8fa1b8;
+  }
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-tema]) {
     color-scheme: dark;
     --fundo: #0a1320;
@@ -402,4 +405,19 @@ h1 { margin-top: 20px; font-size: clamp(2.4rem, 3.6vw, 3.1rem); }
 }
 @media (scripting: none) {
   .fluxo .volta, .fluxo .atalho { animation: none; }
+}
+
+/* Papel e PDF: nada fica escondido nos carrosséis */
+@media print {
+  html { font-size: 80%; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { background: #fff; }
+  h2 { break-after: avoid; }
+  .pagina { display: block; }
+  .quem { position: static; height: auto; }
+  .menu, .tema, .setas, .f-barra { display: none; }
+  .trilho { flex-wrap: wrap; overflow: visible; }
+  .trilho .projeto { width: calc(50% - 10px); }
+  .post { width: calc(20% - 16px); }
+  .fala { padding: 12px; font-size: .9375rem; }
+  .projeto, .post, .fase, .curso { break-inside: avoid; }
 }

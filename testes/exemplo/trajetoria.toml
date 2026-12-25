@@ -1,0 +1,25 @@
+# Conteúdo inventado, usado só nos testes das regras. O da página fica em conteudo/.
+
+[[fase]]
+id = "fase-atual"
+inicio = 2025
+empresa = "Empresa C"
+cargos = "Cargo atual"
+texto = "Texto de exemplo."
+tecnologias = ["dbt"]
+
+[[fase]]
+id = "fase-meio"
+inicio = 2020
+fim = 2025
+empresa = "Empresa B"
+cargos = "Cargo do meio"
+texto = "Texto de exemplo."
+
+[[fase]]
+id = "fase-inicio"
+inicio = 2015
+fim = 2020
+empresa = "Empresa A"
+cargos = "Primeiro cargo"
+texto = "Texto de exemplo."

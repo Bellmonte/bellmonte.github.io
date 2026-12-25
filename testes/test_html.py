@@ -1,10 +1,11 @@
 import re
-from html import unescape
 from html.parser import HTMLParser
 
 import pytest
 
-from gerar import RAIZ, gerar, ler_conteudo, montar_html, tamanho_da_imagem, texto_rico
+from conftest import EXEMPLO
+
+from gerar import RAIZ, gerar, ler_conteudo, montar_html, organizar, tamanho_da_imagem, texto_rico
 
 
 @pytest.fixture(scope="module")
@@ -25,24 +26,70 @@ def html_404(site):
 class Leitor(HTMLParser):
     def __init__(self, html):
         super().__init__()
-        self.marcas, self.classes = [], set()
+        self.marcas, self.classes, self.textos = [], set(), []
         self.feed(html)
+        self.texto = " ".join(" ".join(self.textos).split())
 
     def handle_starttag(self, marca, atributos):
         atributos = dict(atributos)
         self.marcas.append((marca, atributos))
         self.classes |= set((atributos.get("class") or "").split())
 
+    def handle_data(self, texto):
+        self.textos.append(texto)
 
-def test_todo_o_conteudo_visivel_esta_no_html(html):
-    texto = unescape(html)
-    c = ler_conteudo()
-    esperados = [c["pagina"][k] for k in ("nome", "cargo", "cidade", "frase")]
-    esperados += [t for p in c["projetos"]["projeto"] for t in (p["titulo"], p["resumo"], p["url"])]
-    esperados += [t for f in c["trajetoria"]["fase"] for t in (f["cargos"], f["empresa"], f["texto"])]
-    esperados += [t for f in c["formacao"]["formacao"] for t in (f["curso"], f["instituicao"])]
-    esperados += [t for p in c["publicacoes"]["publicacao"] for t in (p["titulo"], p["url"])]
-    assert [e for e in esperados if e not in texto] == []
+
+@pytest.fixture(scope="module")
+def dados():
+    """O que a página precisa mostrar, já ordenado e sem o que está escondido."""
+    return organizar(ler_conteudo())
+
+
+def test_conteudo_aparece_inteiro_e_na_ordem(html, dados):
+    pagina, codigo = dados["pagina"], dados["pagina"]["codigo"]
+    esperados = [pagina[k] for k in ("nome", "cargo", "cidade", "frase")]
+    esperados += [nome for _, nome in dados["menu"]] + [i["nome"] for i in pagina["link"]]
+    esperados += [codigo["arquivo"], *codigo["entradas"]]
+    for f in codigo["frente"]:
+        esperados += [f["nome"], *(f["itens"] or ["None"])] + ([f["comentario"]] if f["comentario"] else [])
+    esperados += [*codigo["clientes"], *codigo["entregas"], "Projetos"]
+    for p in dados["projetos"]:
+        esperados += [p["titulo"], p["resumo"], *(p["tecnologias"] or []), "Ver no GitHub"]
+    esperados += ["Trajetória", *(re.split(r"\*\*|\[|\]\(.*?\)", " ".join(pagina["resumo_trajetoria"])))]
+    for f in dados["fases"]:
+        periodo = f"{f['inicio']} a {f['fim']}" if f["fim"] else f"Desde {f['inicio']}"
+        esperados += [periodo, f"{f['cargos']}, {f['empresa']}", f["texto"], *(f["tecnologias"] or [])]
+    esperados += ["Formação"]
+    for f in dados["destaques"] + dados["cursos"]:
+        esperados += [str(f["ano"] or "Em curso"), f["curso"], f["instituicao"]]
+        esperados += ["Ver certificado"] if f["certificado"] else []
+    esperados += ["Publicações"]
+    for p in dados["publicacoes"]:
+        esperados += ([p["frase"]] if p["frase"] else []) + [p["titulo"]]
+
+    texto, posicao = Leitor(html).texto, 0
+    for esperado in filter(None, (" ".join(e.split()) for e in esperados)):
+        achado = texto.find(esperado, posicao)
+        assert achado >= 0, f'"{esperado}" falta ou está fora de ordem'
+        posicao = achado + len(esperado)
+
+
+def test_cada_link_leva_ao_endereco_do_conteudo(html, dados):
+    pagina = dados["pagina"]
+    esperados = [f"#{id_}" for id_, _ in dados["menu"]] + [i["url"] for i in pagina["link"]]
+    esperados += [f"#{f['ancora']}" for f in pagina["codigo"]["frente"]]
+    esperados += [p["url"] for p in dados["projetos"]]
+    esperados += re.findall(r"\]\((.*?)\)", " ".join(pagina["resumo_trajetoria"]))
+    esperados += [f["certificado"] for f in dados["destaques"] + dados["cursos"] if f["certificado"]]
+    esperados += [p["url"] for p in dados["publicacoes"]]
+    assert [a["href"] for m, a in Leitor(html).marcas if m == "a"] == esperados
+
+
+def test_ferramentas_tem_nome_e_desenho(html, dados):
+    lista = re.search(r'<ul class="stack".*?</ul>', html, re.S).group()
+    nomes = [a["aria-label"] for m, a in Leitor(lista).marcas if m == "svg"]
+    assert nomes == [f["nome"] for f in dados["pagina"]["ferramenta"]]
+    assert all(len(a["d"]) > 20 for m, a in Leitor(lista).marcas if m == "path")
 
 
 def test_links_internos_existem_e_ids_nao_repetem(html):
@@ -61,9 +108,11 @@ def test_arquivos_usados_existem_e_sao_do_proprio_site(site, html):
     assert usados and all((site / u).is_file() for u in usados), usados
 
 
-def test_imagens_tem_descricao_e_tamanho(html):
+def test_imagens_tem_descricao_e_tamanho(html, dados):
     imagens = [a for m, a in Leitor(html).marcas if m == "img"]
-    assert len(imagens) == 8
+    itens = dados["projetos"] + dados["publicacoes"]
+    esperadas = [dados["pagina"]["foto"]] + [i["imagem"] for i in itens if i["imagem"]]
+    assert [a["src"] for a in imagens] == [f"img/{nome}" for nome in esperadas]
     assert all(a["alt"].strip() and int(a["width"]) and int(a["height"]) for a in imagens)
 
 
@@ -74,11 +123,12 @@ def test_nao_mostra_data_de_publicacao_nem_telefone(html):
     assert "tel:" not in html and "wa.me" not in html
 
 
-def test_primeira_carga_cabe_em_1_mb(site):
-    # a prévia e o ícone grande só são baixados por outros sites e aparelhos
-    fora = {"previa.jpg", "icone-180.png", "404.html", "OFL.txt"}
-    arquivos = [a for a in site.rglob("*") if a.is_file() and a.name not in fora and a.parent.name != "icones"]
-    assert sum(a.stat().st_size for a in arquivos) <= 1_000_000
+def test_primeira_carga_cabe_em_1_mb(site, html):
+    # imagem de post antigo continua na pasta, mas ninguém baixa
+    usados = {a["src"] for _, a in Leitor(html).marcas if "src" in a}
+    usados |= {"index.html", "css/pagina.css", "img/icone-48.png"}
+    usados |= {f"fontes/{a.name}" for a in (site / "fontes").glob("*.woff2")}
+    assert sum((site / u).stat().st_size for u in usados) <= 1_000_000
 
 
 def test_previa_do_link(site, html):
@@ -96,10 +146,11 @@ def test_pagina_de_erro_funciona_em_qualquer_endereco(site, html_404):
     assert all((site / c[1:]).exists() for c in caminhos)
 
 
-def test_css_nao_tem_classe_sem_uso(site, html, html_404):
+def test_css_nao_tem_classe_sem_uso(site, html_404):
+    usadas = Leitor(montar_html(ler_conteudo(EXEMPLO)) + html_404).classes  # o exemplo usa todas as opções
     css = re.sub(r"/\*.*?\*/|url\([^)]*\)", "", (site / "css" / "pagina.css").read_text(encoding="utf-8"), flags=re.S)
     scripts = "".join(a.read_text(encoding="utf-8") for a in (site / "js").glob("*.js"))
-    sobra = {c for c in re.findall(r"\.([a-z][\w-]*)", css) if c not in Leitor(html + html_404).classes and f"'{c}'" not in scripts}
+    sobra = {c for c in re.findall(r"\.([a-z][\w-]*)", css) if c not in usadas and f"'{c}'" not in scripts}
     assert sobra == set()
 
 
@@ -110,14 +161,14 @@ def test_tema_escuro_e_igual_pela_escolha_e_pelo_sistema(site):
 
 
 def test_secao_vazia_some_da_pagina_e_do_menu():
-    conteudo = ler_conteudo()
+    conteudo = ler_conteudo(EXEMPLO)
     conteudo["publicacoes"] = {}
     html = montar_html(conteudo)
     assert "publicacoes" not in html and "Publicações" not in html
 
 
 def test_texto_com_html_sai_escapado():
-    conteudo = ler_conteudo()
+    conteudo = ler_conteudo(EXEMPLO)
     conteudo["projetos"]["projeto"][1]["titulo"] = '<script>alert("x")</script>'
     assert "<script>alert" not in montar_html(conteudo)
     assert texto_rico("**a** <b> [c](#d)") == '<strong>a</strong> &lt;b&gt; <a href="#d">c</a>'

@@ -127,8 +127,17 @@ def gerar(destino: Path = SITE) -> Path:
     return destino / "index.html"
 
 
+class Servidor(ThreadingHTTPServer):
+    # no Windows, reaproveitar o endereço deixa dois servidores na mesma porta sem avisar
+    allow_reuse_address = sys.platform != "win32"
+    allow_reuse_port = False
+
+
 def servir(porta: int) -> None:
-    servidor = ThreadingHTTPServer(("127.0.0.1", porta), partial(SimpleHTTPRequestHandler, directory=SITE))
+    try:
+        servidor = Servidor(("127.0.0.1", porta), partial(SimpleHTTPRequestHandler, directory=SITE))
+    except OSError:
+        sys.exit(f"A porta {porta} está ocupada. Escolha outra, por exemplo: --porta {porta + 1}")
     print(f"Página em http://127.0.0.1:{porta}. Ctrl+C para sair.")
     try:
         servidor.serve_forever()

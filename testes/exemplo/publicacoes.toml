@@ -1,0 +1,54 @@
+# Conteúdo inventado, usado só nos testes das regras. O da página fica em conteudo/.
+
+[[publicacao]]
+id = "post-1"
+titulo = "Publicação 1"
+url = "https://www.linkedin.com/feed/update/1"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Imagem de exemplo"
+publicado_em = 2026-12-19
+visivel = true
+
+[[publicacao]]
+id = "post-2"
+titulo = "Publicação 2"
+url = "https://www.linkedin.com/feed/update/2"
+frase = "Uma frase no lugar da imagem"
+publicado_em = 2026-12-18
+visivel = true
+
+[[publicacao]]
+id = "post-3"
+titulo = "Publicação 3"
+url = "https://www.linkedin.com/feed/update/3"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Imagem de exemplo"
+publicado_em = 2026-12-17
+visivel = true
+
+[[publicacao]]
+id = "post-4"
+titulo = "Publicação 4"
+url = "https://www.linkedin.com/feed/update/4"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Imagem de exemplo"
+publicado_em = 2026-12-16
+visivel = true
+
+[[publicacao]]
+id = "post-5"
+titulo = "Publicação 5"
+url = "https://www.linkedin.com/feed/update/5"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Imagem de exemplo"
+publicado_em = 2026-12-15
+visivel = true
+
+[[publicacao]]
+id = "post-6"
+titulo = "Publicação 6"
+url = "https://www.linkedin.com/feed/update/6"
+imagem = "post-conferir-ia.jpg"
+imagem_alt = "Imagem de exemplo"
+publicado_em = 2026-12-14
+visivel = true

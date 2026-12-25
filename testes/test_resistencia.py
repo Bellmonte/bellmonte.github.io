@@ -11,7 +11,7 @@ from conftest import CELULAR, COMPUTADOR
 AXE = Path(axe_playwright_python.__file__).with_name("axe.min.js")
 so_chromium = pytest.mark.parametrize("motor", ["chromium"], indirect=True)
 
-# Devolve o que passa da largura da tela, o texto que vaza da caixa e o que ficou fora de alcance na coluna.
+# Devolve o que passa da largura da tela e o texto que vaza da caixa.
 MEDIR = """() => {
     const largura = document.documentElement.clientWidth;
     const nome = (e) => `${e.tagName}.${e.getAttribute('class')} "${e.textContent.trim().slice(0, 25)}"`;
@@ -30,11 +30,6 @@ MEDIR = """() => {
         const r = texto.getBoundingClientRect();
         if (r.width && r.right > caixa.getBoundingClientRect().right + 1) achados.push('texto cortado: ' + nome(e));
     }
-    const coluna = document.querySelector('.quem');
-    const fixa = getComputedStyle(coluna).position === 'sticky';
-    if (fixa && coluna.scrollHeight > coluna.clientHeight + 1 && getComputedStyle(coluna).overflowY !== 'auto') {
-        achados.push('coluna maior que a janela');
-    }
     return [...new Set(achados)].slice(0, 5);
 }"""
 
@@ -43,6 +38,34 @@ TELAS = [
     (700, 900), (820, 1180), (844, 390), (1024, 768), (1079, 800), (1080, 800), (1280, 600), (1366, 500),
     (1440, 420), (1920, 1080), (2199, 1200), (2200, 1200), (3440, 1440), (3840, 2160),
 ]  # fmt: skip
+
+
+def test_todo_texto_fica_visivel(abrir):
+    pagina = abrir()
+    for tela in (COMPUTADOR, CELULAR):
+        pagina.set_viewport_size(tela)
+        pagina.wait_for_timeout(60)
+        # fora da conta: o menu, que some no celular, e o fluxo, que tem dois desenhos
+        apagados = pagina.evaluate(
+            """[...document.querySelectorAll('h1, h2, h3, p, li, a, .ano, .fala')]
+                .filter((e) => !e.closest('.menu, .so-leitor, .fluxo'))
+                .filter((e) => {
+                    const r = e.getBoundingClientRect();
+                    const cor = getComputedStyle(e).color;
+                    const visto = e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+                    return !visto || r.width < 2 || r.height < 2 || /, 0\\)|\\/ 0\\)/.test(cor);
+                })
+                .map((e) => e.className + ' ' + e.textContent.trim().slice(0, 30))"""
+        )
+        assert apagados == []
+
+
+def test_coluna_cabe_sem_rolar_nas_janelas_comuns(abrir):
+    pagina = abrir()
+    for largura, altura in ((1280, 720), (1366, 640), (1440, 900), (1920, 1080), (2560, 1440)):
+        pagina.set_viewport_size({"width": largura, "height": altura})
+        pagina.wait_for_timeout(60)
+        assert pagina.evaluate("(e => e.scrollHeight - e.clientHeight)(document.querySelector('.quem'))") <= 1
 
 
 def test_nada_vaza_em_nenhuma_tela(abrir):
@@ -149,10 +172,19 @@ def test_pagina_de_erro(abrir, sistema):
 
 
 @so_chromium
-def test_alto_contraste_e_impressao(abrir):
-    pagina = abrir(forced_colors="active")
+def test_alto_contraste(abrir):
+    assert abrir(forced_colors="active").evaluate(MEDIR) == []
+
+
+@so_chromium
+def test_no_papel_tudo_aparece_e_sai_claro(abrir):
+    pagina = abrir(tela={"width": 794, "height": 1123}, color_scheme="dark")
+    pagina.emulate_media(media="print")
+    fora = """[...document.querySelectorAll('.trilho > li')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length"""
+    assert pagina.evaluate(fora) == 0
     assert pagina.evaluate(MEDIR) == []
-    assert len(pagina.pdf()) > 10_000
+    assert pagina.evaluate("getComputedStyle(document.querySelector('h1')).color") == "rgb(16, 28, 47)"
 
 
 @so_chromium

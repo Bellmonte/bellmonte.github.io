@@ -93,6 +93,8 @@ def erro_de_valor(valor, campo: Campo, raiz: Path) -> str:
         nome = f"{valor}.html.j2" if campo.pasta == "modelos/figuras" else valor
         if Path(nome).name != nome or not (raiz / campo.pasta / nome).is_file():
             return f'arquivo "{nome}" não existe em {campo.pasta}'
+        if campo.pasta == "estatico/img" and (raiz / campo.pasta / nome).read_bytes()[:2] != b"\xff\xd8":
+            return f'arquivo "{nome}" precisa ser JPEG'
     return ""
 
 

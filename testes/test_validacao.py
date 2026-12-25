@@ -1,20 +1,22 @@
-import copy
-from datetime import date, datetime
+from datetime import datetime
 
 import pytest
 
 import gerar
+from conftest import EXEMPLO
+
 from gerar import RAIZ, ConteudoInvalido, ler_conteudo, organizar
 from validacao import validar
 
 
 @pytest.fixture
 def conteudo():
-    return copy.deepcopy(ler_conteudo())
+    return ler_conteudo(EXEMPLO)
 
 
-def test_conteudo_do_repositorio_esta_valido(conteudo):
-    assert validar(conteudo, RAIZ) == []
+@pytest.mark.parametrize("pasta", [RAIZ / "conteudo", EXEMPLO], ids=["da página", "de exemplo"])
+def test_conteudo_do_repositorio_esta_valido(pasta):
+    assert validar(ler_conteudo(pasta), RAIZ) == []
 
 
 def mudar(arquivo, chave, posicao, **campos):
@@ -61,6 +63,7 @@ ERROS = {
     "ordem repetida": (projeto(ordem=1), 'campo "ordem": "1" está repetido'),
     "imagem que não existe": (projeto(imagem="nada.jpg"), 'arquivo "nada.jpg" não existe'),
     "imagem fora da pasta": (projeto(imagem="../../README.md"), "não existe em estatico/img"),
+    "imagem que não é JPEG": (projeto(imagem="icone-48.png"), 'arquivo "icone-48.png" precisa ser JPEG'),
     "imagem sem descrição": (projeto(imagem_alt=None), 'campo "imagem_alt": descreva a imagem'),
     "imagem e figura": (projeto(figura="modelo-estrela"), "use imagem ou figura"),
     "publicação sem imagem nem frase": (publicacao(imagem=None), "preencha imagem ou frase"),
@@ -105,13 +108,22 @@ def test_projeto_novo_e_valido_entra(conteudo):
     assert organizar(conteudo)["projetos"][-1]["id"] == "novo"
 
 
+def test_ordem_nao_depende_da_posicao_no_arquivo(conteudo):
+    conteudo["projetos"]["projeto"].reverse()
+    conteudo["trajetoria"]["fase"].reverse()
+    dados = organizar(conteudo)
+    assert [p["id"] for p in dados["projetos"]] == ["sistema-assistido", "nexo", "power-bi"]
+    assert [f["id"] for f in dados["fases"]] == ["fase-atual", "fase-meio", "fase-inicio"]
+
+
 def test_mostra_as_cinco_publicacoes_visiveis_mais_recentes(conteudo):
-    lista = conteudo["publicacoes"]["publicacao"]
-    lista.append(lista[0] | {"id": "nova", "url": "https://lnkd.in/a", "publicado_em": date(2027, 1, 1)})
-    lista.append(lista[0] | {"id": "oculta", "url": "https://lnkd.in/b", "publicado_em": date(2027, 1, 2), "visivel": False})
-    assert validar(conteudo, RAIZ) == []
+    publicacao(visivel=False)(conteudo)
+    conteudo["publicacoes"]["publicacao"].reverse()
     ids = [p["id"] for p in organizar(conteudo)["publicacoes"]]
-    assert len(ids) == 5 and ids[0] == "nova" and "oculta" not in ids and "mba-pucrs-inicio" not in ids
+    assert ids == ["post-2", "post-3", "post-4", "post-5", "post-6"]
+    publicacao(visivel=True)(conteudo)  # agora a posição 0 é a mais antiga
+    conteudo["publicacoes"]["publicacao"][-1]["visivel"] = True
+    assert [p["id"] for p in organizar(conteudo)["publicacoes"]] == ["post-1", *ids[:4]]
 
 
 def test_conteudo_invalido_mantem_a_versao_anterior(tmp_path, monkeypatch, conteudo):

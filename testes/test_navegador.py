@@ -66,12 +66,34 @@ def test_link_direto_abre_na_secao(abrir):
     assert pagina.locator("#formacao h2").bounding_box()["y"] < 300
 
 
-def test_frente_do_bloco_de_codigo_leva_a_prova(abrir):
-    pagina = abrir()
-    pagina.click(".codigo a:text-is('bi_e_analise')")
+@pytest.mark.parametrize("movimento", ["reduce", "no-preference"])
+@pytest.mark.parametrize("tela", [COMPUTADOR, CELULAR], ids=["computador", "celular"])
+def test_cada_frente_do_codigo_leva_ao_destino_inteiro(abrir, tela, movimento):
+    pagina = abrir(tela=tela, reduced_motion=movimento)
+    for link in pagina.locator(".codigo a").all():
+        destino = link.get_attribute("href")
+        link.click()
+        # o começo do destino fica na tela, sem cortar nos lados
+        pagina.wait_for_function(
+            """id => {
+                const r = document.querySelector(id).getBoundingClientRect();
+                const trilho = document.querySelector(id).closest('.trilho')?.getBoundingClientRect();
+                const cabe = !trilho || (r.left >= trilho.left - 1 && r.right <= trilho.right + 1);
+                return r.top >= -40 && r.top < innerHeight / 2 && cabe;
+            }""",
+            arg=destino,
+        )
+        pagina.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+
+
+def test_endereco_de_um_projeto_abre_nele_inteiro(abrir):
+    pagina = abrir(destino="#power-bi")
     pagina.wait_for_function(
-        "(() => { const { top } = document.getElementById('power-bi').getBoundingClientRect();"
-        " return top >= 0 && top < innerHeight; })()"
+        """() => {
+            const trilho = document.querySelector('#mais-projetos').getBoundingClientRect();
+            const r = document.querySelector('#power-bi').getBoundingClientRect();
+            return scrollY > 0 && r.left >= trilho.left - 1 && r.right <= trilho.right + 1;
+        }"""
     )
 
 
@@ -87,12 +109,25 @@ def test_setas_vao_ate_o_fim_e_voltam(abrir, tela, movimento):
         avancar.scroll_into_view_if_needed()  # o Firefox não anima o que está fora da tela
         assert voltar.is_disabled() and avancar.is_enabled()
         for botao, contrario in ((avancar, voltar), (voltar, avancar)):
-            for _ in range(8):
+            for _ in range(30):
                 if botao.is_disabled():
                     break
                 botao.evaluate("b => b.click()")
                 pagina.wait_for_timeout(450 if movimento == "no-preference" else 60)
             assert botao.is_disabled() and contrario.is_enabled()
+
+
+def test_dois_cliques_rapidos_andam_dois_itens(abrir):
+    pagina = abrir(reduced_motion="no-preference")
+    avancar = pagina.locator("#publicacoes .setas button").nth(1)
+    avancar.scroll_into_view_if_needed()
+    avancar.evaluate("b => { b.click(); b.click(); }")
+    pagina.wait_for_function(
+        """() => {
+            const [a, b] = document.querySelector('#posts').children;
+            return Math.abs(document.querySelector('#posts').scrollLeft - 2 * (b.offsetLeft - a.offsetLeft)) < 3;
+        }"""
+    )
 
 
 def test_setas_somem_quando_tudo_cabe(abrir):

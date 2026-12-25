@@ -5,13 +5,16 @@ Jinja, sem banco e sem custo mensal.
 
 ## Como subir
 
-Precisa só do [uv](https://docs.astral.sh/uv/), que instala o Python e as dependências.
+Precisa do Git e do [uv](https://docs.astral.sh/uv/), que instala o Python e as dependências.
 
 ```
+git clone https://github.com/Bellmonte/bellmonte.github.io.git
+cd bellmonte.github.io
 uv run gerar.py --servir
 ```
 
-A página abre em `http://127.0.0.1:8000`. Os testes usam os motores do Chrome, do Firefox e do
+A página abre em `http://127.0.0.1:8000`. Se a porta estiver ocupada, use `--porta 8001`. Depois de mudar o
+conteúdo, pare com Ctrl+C e rode de novo. Os testes usam os motores do Chrome, do Firefox e do
 Safari, que se instalam uma vez:
 
 ```
@@ -32,7 +35,7 @@ Cada tipo de conteúdo tem um arquivo em `conteudo/`, e o layout não muda.
 | publicações do LinkedIn | `publicacoes.toml` |
 
 Para acrescentar um item, copie um bloco do mesmo arquivo e troque os valores. Imagem nova vai em
-`estatico/img/`. Antes de publicar, confira:
+`estatico/img/`, em JPEG. Antes de publicar, confira:
 
 ```
 uv run gerar.py --validar
@@ -51,7 +54,7 @@ git config portfolio.termos <caminho da lista>
 
 A primeira linha liga as travas. No commit, elas barram segredo e arquivo sensível. No envio, barram os
 termos de uma lista que fica fora do repositório, com uma expressão regular por linha. Sem a lista, nada é
-enviado.
+enviado. Para testar, basta um arquivo com uma linha, como `\bnome-interno\b`.
 
 ## Publicação
 
